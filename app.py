@@ -1207,13 +1207,13 @@ def render_welcome() -> None:
         unsafe_allow_html=True,
     )
     features = [
-        ("Upload PDF", "Add a PDF file to get started."),
+        ("Upload a PDF", "Add a PDF file to get started."),
         ("Ask questions", "Chat with the document using natural language."),
         ("Cited answers", "Every answer references the source pages."),
     ]
     feature_html = " ".join(
-        f"<div class='feature-item'><div class='f-icon'>{icon}</div><div class='f-title'>{title}</div><div class='f-desc'>{desc}</div></div>"
-        for icon, title, desc in features
+        "<div class='feature-item'><div class='f-title'>{}</div><div class='f-desc'>{}</div></div>".format(title, desc)
+        for title, desc in features
     )
     st.markdown(f"<div class='feature-grid'>{feature_html}</div>")
 
