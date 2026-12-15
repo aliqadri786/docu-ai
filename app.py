@@ -39,7 +39,7 @@ APP_DESCRIPTION = (
     "with page citations. No guesswork."
 )
 
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 120
@@ -72,7 +72,7 @@ def configure_page() -> None:
         initial_sidebar_state="expanded",
     )
 
-    st.markdown(
+    st.html(
         """
         <style>
         /* ---------- Base & typography ---------- */
@@ -299,6 +299,16 @@ def configure_page() -> None:
         section[data-testid="stSidebar"] .block-container {
             padding-top: 1.2rem;
         }
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] small,
+        section[data-testid="stSidebar"] li,
+        section[data-testid="stSidebar"] span:not(.status-pill) {
+            color: #1e293b;
+        }
+        .sidebar-section-title {
+            color: #6366f1 !important;
+        }
         .sidebar-section-title {
             font-size: 0.72rem;
             font-weight: 700;
@@ -361,45 +371,6 @@ def configure_page() -> None:
         footer {visibility: hidden;}
         #MainMenu {visibility: hidden;}
 
-        /* ---------- Sidebar polish ---------- */
-        .sidebar-section-title {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #6366f1;
-            margin: 1rem 0 0.5rem 0;
-        }
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-        .status-ready {
-            background: #ecfdf5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
-        }
-        .status-waiting {
-            background: #fefce8;
-            color: #854d0e;
-            border: 1px solid #fde68a;
-        }
-        .status-error {
-            background: #fef2f2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
-        }
-        .status-processing {
-            background: #eff6ff;
-            color: #1e40af;
-            border: 1px solid #bfdbfe;
-        }
-
         /* Responsive adjustments */
         @media (max-width: 768px) {
             .app-header { padding: 1.4rem 1.2rem; }
@@ -408,8 +379,7 @@ def configure_page() -> None:
             .metric-box { min-width: 100px; }
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
