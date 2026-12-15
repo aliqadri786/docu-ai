@@ -6,6 +6,7 @@ A production-oriented Streamlit app that answers questions grounded in uploaded 
 from __future__ import annotations
 
 import hashlib
+import html
 import logging
 import re
 from typing import Any
@@ -72,118 +73,125 @@ def _inject_css(css: str) -> None:
 
 
 def configure_page() -> None:
-    """Configure Streamlit page settings and inject custom CSS."""
+    """Configure Streamlit page settings and inject the custom design system."""
     st.set_page_config(
         page_title=APP_NAME,
         page_icon=None,
         layout="wide",
         initial_sidebar_state="expanded",
     )
-
     _inject_css(
         """
         <style>
-        /* ---------- Base & typography ---------- */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-        html, body, [class*="css"] {
+        html, body, [class*="css"], .stApp, .stApp * {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            color: #1e293b;
         }
-        .stApp {
-            background-color: #f6f7fb !important;
-        }
+        .stApp { background: #f4f5fb !important; color: #0f172a; }
         .block-container {
-            padding-top: 1.5rem;
-            padding-bottom: 2rem;
-            max-width: 1400px;
+            padding: 1.6rem 2rem 8rem 2rem !important;
+            max-width: 1320px;
         }
 
-        /* ---------- Header ---------- */
-        .app-header {
-            background: linear-gradient(135deg, #312e81 0%, #4338ca 45%, #5b4fcf 100%);
-            padding: 2rem 2.2rem 1.8rem 2.2rem;
-            border-radius: 16px;
-            margin-bottom: 1.5rem;
-            color: #ffffff;
-            box-shadow: 0 4px 20px rgba(49, 46, 129, 0.18);
-        }
-        .app-header h1 {
-            margin: 0;
-            font-size: 2rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: #ffffff;
-        }
-        .app-header .subtitle {
-            margin: 0.35rem 0 0 0;
-            font-size: 1.05rem;
-            font-weight: 500;
-            color: #e0e7ff;
-            letter-spacing: 0.01em;
-        }
-        .app-header .description {
-            margin: 0.75rem 0 0 0;
-            font-size: 0.92rem;
-            color: #c7d2fe;
-            max-width: 720px;
-            line-height: 1.55;
-        }
-        .header-badge {
-            display: inline-block;
-            background: rgba(255,255,255,0.15);
-            border: 1px solid rgba(255,255,255,0.25);
-            padding: 0.2rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            margin-bottom: 0.75rem;
-            color: #e0e7ff;
-        }
+        /* ---------- Hide Streamlit chrome ---------- */
+        header[data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        [data-testid="stStatusWidget"],
+        footer, #MainMenu { display: none !important; }
 
-        /* ---------- Cards ---------- */
-        .info-card {
+        /* ---------- Base text ---------- */
+        .stApp p, .stApp li, .stApp label, .stApp small { color: #0f172a; }
+
+        /* ---------- Sidebar ---------- */
+        section[data-testid="stSidebar"] {
+            background: #ffffff !important;
+            border-right: 1px solid #e6e9f0;
+        }
+        section[data-testid="stSidebar"] > div:first-child { padding-top: 0.6rem; }
+        section[data-testid="stSidebar"] * { color: #0f172a; }
+        section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
             background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 1.25rem 1.4rem;
-            margin-bottom: 1rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            border: 1px solid #e6e9f0;
+            border-radius: 16px;
+            padding: 1rem 1.05rem 1.05rem 1.05rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            margin-bottom: 0.85rem;
         }
-        .info-card h3 {
-            margin: 0 0 0.6rem 0;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: #312e81;
-        }
-        .metric-row {
+        .sidebar-brand {
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 0.75rem;
-            margin-top: 0.5rem;
+            padding: 0.35rem 0.15rem 1rem 0.15rem;
         }
-        .metric-box {
-            background: #f8fafc;
-            border: 1px solid #e8ecf3;
-            border-radius: 10px;
-            padding: 0.75rem 1rem;
-            min-width: 120px;
-            flex: 1;
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #4338ca, #7c3aed);
+            color: #ffffff !important;
+            font-weight: 800;
+            font-size: 1.08rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(67, 56, 202, 0.28);
         }
-        .metric-label {
-            font-size: 0.7rem;
-            font-weight: 600;
+        .brand-name {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #0f172a !important;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+        }
+        .brand-tag {
+            font-size: 0.64rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            margin-bottom: 0.2rem;
+            letter-spacing: 0.1em;
+            color: #64748b !important;
+            font-weight: 600;
+            margin-top: 0.12rem;
         }
-        .metric-value {
-            font-size: 1.15rem;
+        .sidebar-section-title {
+            font-size: 0.68rem;
             font-weight: 700;
-            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #4f46e5 !important;
+            margin: 0 0 0.55rem 0;
+        }
+        .sidebar-doc-meta {
+            font-size: 0.72rem;
+            color: #64748b !important;
+            margin-top: 0.45rem;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+            border: 1.5px dashed #c7d2fe;
+            border-radius: 12px;
+            background: #f8f9ff;
+            padding: 0.75rem;
+        }
+        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"]:hover {
+            border-color: #6366f1;
+            background: #f3f4ff;
+        }
+        section[data-testid="stSidebar"] .stButton > button {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid #e2e6ef;
+            background: #f8fafc;
+            color: #0f172a !important;
+            font-weight: 600;
+            font-size: 0.78rem;
+            padding: 0.45rem 0.5rem;
+        }
+        section[data-testid="stSidebar"] .stButton > button:hover {
+            border-color: #c7d2fe;
+            background: #eef2ff;
+            color: #3730a3 !important;
         }
 
         /* ---------- Status pills ---------- */
@@ -191,273 +199,272 @@ def configure_page() -> None:
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            padding: 0.35rem 0.85rem;
+            padding: 0.3rem 0.75rem;
             border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-        .status-ready {
-            background: #ecfdf5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
-        }
-        .status-waiting {
-            background: #fefce8;
-            color: #854d0e;
-            border: 1px solid #fde68a;
-        }
-        .status-error {
-            background: #fef2f2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
-        }
-        .status-processing {
-            background: #eff6ff;
-            color: #1e40af;
-            border: 1px solid #bfdbfe;
-        }
-
-        /* ---------- Welcome ---------- */
-        .welcome-card {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 16px;
-            padding: 2.5rem 2rem;
-            text-align: center;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            margin: 1rem 0 1.5rem 0;
-        }
-        .welcome-icon {
-            font-size: 3rem;
-            margin-bottom: 0.5rem;
-        }
-        .welcome-card h2 {
-            color: #1e293b;
-            font-size: 1.5rem;
+            font-size: 0.72rem;
             font-weight: 700;
-            margin: 0.5rem 0;
+            letter-spacing: 0.02em;
         }
-        .welcome-card p {
-            color: #64748b;
-            font-size: 0.95rem;
-            max-width: 560px;
-            margin: 0.5rem auto 1.25rem auto;
-            line-height: 1.6;
-        }
-        .feature-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
-            justify-content: center;
-            margin-top: 1.25rem;
-            text-align: left;
-        }
-        .feature-item {
-            background: #f8fafc;
-            border: 1px solid #e8ecf3;
-            border-radius: 10px;
-            padding: 1rem 1.1rem;
-            width: 220px;
-            min-width: 180px;
-        }
-        .feature-item .f-icon {
-            font-size: 1.3rem;
-            margin-bottom: 0.35rem;
-        }
-        .feature-item .f-title {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #1e293b;
-            margin-bottom: 0.2rem;
-        }
-        .feature-item .f-desc {
-            font-size: 0.75rem;
-            color: #64748b;
-            line-height: 1.5;
-        }
+        .status-ready { background: #ecfdf5; color: #065f46 !important; border: 1px solid #a7f3d0; }
+        .status-waiting { background: #fff7ed; color: #9a3412 !important; border: 1px solid #fed7aa; }
+        .status-error { background: #fef2f2; color: #991b1b !important; border: 1px solid #fecaca; }
+        .status-processing { background: #eef2ff; color: #3730a3 !important; border: 1px solid #c7d2fe; }
 
-        /* ---------- Source citations ---------- */
-        .source-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-left: 3px solid #6366f1;
-            border-radius: 0 8px 8px 0;
-            padding: 0.75rem 1rem;
-            margin: 0.5rem 0;
-            font-size: 0.82rem;
-            color: #475569;
-            line-height: 1.55;
-        }
-        .source-page-tag {
-            display: inline-block;
-            background: #eef2ff;
-            color: #4338ca;
-            font-size: 0.7rem;
-            font-weight: 600;
-            padding: 0.15rem 0.55rem;
-            border-radius: 999px;
-            margin-bottom: 0.35rem;
-        }
-
-        /* ---------- Sidebar tweaks ---------- */
-        section[data-testid="stSidebar"] {
-            background-color: #fbfcfe !important;
-            border-right: 1px solid #e8ecf3;
-        }
-        section[data-testid="stSidebar"] .block-container {
-            padding-top: 1.2rem;
-        }
-        section[data-testid="stSidebar"],
-        section[data-testid="stSidebar"] * {
-            color: #1e293b;
-        }
-        section[data-testid="stSidebar"] .brand-mark {
-            color: #ffffff !important;
-        }
-        section[data-testid="stSidebar"] .status-pill.status-ready { color: #065f46 !important; }
-        section[data-testid="stSidebar"] .status-pill.status-waiting { color: #854d0e !important; }
-        section[data-testid="stSidebar"] .status-pill.status-error { color: #991b1b !important; }
-        section[data-testid="stSidebar"] .status-pill.status-processing { color: #1e40af !important; }
-        section[data-testid="stSidebar"] .sidebar-section-title { color: #4f46e5 !important; }
-        .sidebar-section-title {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.09em;
-            color: #4f46e5 !important;
-            margin: 0 0 0.5rem 0;
-        }
-
-        /* ---------- Buttons ---------- */
-        .stApp p, .stApp li, .stApp label, .stApp small {
-            color: #1e293b;
-        }
-        .stButton > button {
-            border-radius: 8px;
-            font-weight: 500;
-            font-size: 0.85rem;
-            border: 1px solid #d1d5db;
-            color: #1e293b;
-            background: #ffffff;
-            transition: all 0.15s ease;
-        }
-        .stButton > button:hover {
-            border-color: #6366f1;
-            color: #4338ca;
-        }
-        .stButton > button[kind="primary"] {
-            background: #4f46e5;
-            border-color: #4f46e5;
-            color: white;
-        }
-        .stButton > button[kind="primary"]:hover {
-            background: #4338ca;
-            border-color: #4338ca;
-        }
-
-        /* ---------- Chat ---------- */
-        .stChatMessage {
-            border-radius: 10px;
-        }
-        .chat-caption {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            margin-top: 0.25rem;
-        }
-
-        /* ---------- Misc ---------- */
-        .divider {
-            height: 1px;
-            background: #e5e7eb;
-            margin: 1rem 0;
-        }
-        .small-note {
-            font-size: 0.75rem;
-            color: #64748b;
-            line-height: 1.5;
-        }
-        div[data-testid="stExpander"] {
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            background: #ffffff;
-        }
-
-        /* Hide Streamlit chrome (header, toolbar, share, star, GitHub, deploy) */
-        footer {visibility: hidden;}
-        #MainMenu {visibility: hidden;}
-        header[data-testid="stHeader"] { display: none; }
-        [data-testid="stToolbar"] { display: none; }
-        [data-testid="stDecoration"] { display: none; }
-        [data-testid="stStatusWidget"] { display: none; }
-
-        /* ---------- Sidebar ---------- */
-        .sidebar-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            padding: 0.1rem 0 0.85rem 0;
-        }
-        .brand-mark {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        /* ---------- Hero ---------- */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #312e81 0%, #4338ca 52%, #6d28d9 100%);
+            border-radius: 22px;
+            padding: 2.3rem 2.5rem;
             color: #ffffff;
-            font-weight: 700;
-            font-size: 1.05rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+            margin-bottom: 1.4rem;
+            box-shadow: 0 14px 34px rgba(67, 56, 202, 0.22);
         }
-        .brand-name {
-            font-size: 1.1rem;
+        .hero::after {
+            content: "";
+            position: absolute;
+            right: -70px;
+            top: -90px;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 68%);
+            pointer-events: none;
+        }
+        .hero > * { position: relative; z-index: 1; }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.14);
+            border: 1px solid rgba(255,255,255,0.24);
+            color: #e0e7ff !important;
+            padding: 0.28rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.66rem;
             font-weight: 700;
-            color: #1e293b;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 0.85rem;
+        }
+        .hero h1 {
+            margin: 0;
+            font-size: 2.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #ffffff !important;
             line-height: 1.1;
         }
-        .brand-tag {
-            font-size: 0.66rem;
+        .hero-sub {
+            margin-top: 0.5rem;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #e0e7ff !important;
+        }
+        .hero-desc {
+            margin-top: 0.65rem;
+            font-size: 0.9rem;
+            color: #c7d2fe !important;
+            max-width: 640px;
+            line-height: 1.6;
+        }
+        .hero-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.15rem; }
+        .hero-pill {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #e0e7ff !important;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 500;
+        }
+
+        /* ---------- Section headings ---------- */
+        .section-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #6366f1 !important;
+            margin-bottom: 0.25rem;
+        }
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.35rem;
+        }
+        .section-desc {
+            font-size: 0.88rem;
+            color: #64748b !important;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        /* ---------- Feature cards ---------- */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-top: 1.1rem;
+        }
+        .feature-card {
+            background: #ffffff;
+            border: 1px solid #e6e9f0;
+            border-radius: 16px;
+            padding: 1.35rem 1.4rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+        .feature-card:hover {
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+            transform: translateY(-1px);
+        }
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            background: #eef2ff;
+            color: #4338ca;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.85rem;
+        }
+        .feature-title { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 0.3rem; }
+        .feature-desc { font-size: 0.82rem; color: #64748b !important; line-height: 1.55; }
+
+        /* ---------- Document overview ---------- */
+        .doc-card {
+            background: #ffffff;
+            border: 1px solid #e6e9f0;
+            border-radius: 18px;
+            padding: 1.35rem 1.5rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            margin-bottom: 1.1rem;
+        }
+        .doc-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+        .doc-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #eef2ff;
+            color: #4338ca;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .doc-title { font-size: 1.02rem; font-weight: 700; color: #0f172a; word-break: break-word; }
+        .doc-sub { font-size: 0.78rem; color: #64748b; margin-top: 0.28rem; }
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.7rem;
+            margin-top: 1.05rem;
+        }
+        .stat {
+            background: #f8fafc;
+            border: 1px solid #eef1f6;
+            border-radius: 12px;
+            padding: 0.65rem 0.85rem;
+        }
+        .stat-label {
+            font-size: 0.64rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: #64748b;
-            margin-top: 0.1rem;
         }
-        section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+        .stat-value { font-size: 1.12rem; font-weight: 800; color: #0f172a; margin-top: 0.12rem; }
+
+        /* ---------- Buttons (main area) ---------- */
+        .stButton > button {
+            border-radius: 12px;
+            border: 1px solid #e2e6ef;
             background: #ffffff;
-            border: 1px solid #e8ecf3;
-            border-radius: 14px;
-            padding: 0.9rem 1rem 1rem 1rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-            margin-bottom: 0.75rem;
+            color: #0f172a !important;
+            font-weight: 600;
+            font-size: 0.84rem;
+            padding: 0.55rem 0.9rem;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
-        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
-            border: 1.5px dashed #c7d2fe;
-            border-radius: 10px;
-            background: #f8f9ff;
-            padding: 0.65rem;
-        }
-        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"]:hover {
-            border-color: #6366f1;
+        .stButton > button:hover {
+            border-color: #c7d2fe;
             background: #f5f6ff;
-        }
-        .sidebar-doc-meta {
-            font-size: 0.72rem;
-            color: #64748b;
-            margin-top: 0.4rem;
-            line-height: 1.45;
-            word-break: break-word;
-        }
-        section[data-testid="stSidebar"] .stButton > button {
-            width: 100%;
+            color: #3730a3 !important;
         }
 
-        /* Responsive adjustments */
-        @media (max-width: 768px) {
-            .app-header { padding: 1.4rem 1.2rem; }
-            .app-header h1 { font-size: 1.55rem; }
-            .feature-item { width: 100%; }
-            .metric-box { min-width: 100px; }
+        /* ---------- Chat ---------- */
+        [data-testid="stChatMessage"] { background: transparent !important; padding: 0.35rem 0 !important; }
+        [data-testid="stChatMessageContent"] {
+            background: #ffffff;
+            border: 1px solid #e6e9f0;
+            border-radius: 16px !important;
+            padding: 0.95rem 1.15rem !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            color: #0f172a !important;
+        }
+        [data-testid="stChatMessageContent"] p { color: #0f172a !important; }
+        div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+            background: #eef2ff;
+            border-color: #dfe3ff;
+        }
+        [data-testid="stBottom"] > div {
+            background: linear-gradient(180deg, rgba(244, 245, 251, 0), #f4f5fb 40%) !important;
+        }
+        [data-testid="stChatInput"], [data-testid="stChatInputContainer"] {
+            background: #ffffff !important;
+            border: 1px solid #dfe3ee !important;
+            border-radius: 16px !important;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+        }
+        [data-testid="stChatInput"] textarea { color: #0f172a !important; }
+
+        /* ---------- Sources ---------- */
+        .source-box {
+            background: #f8fafc;
+            border: 1px solid #e6e9f0;
+            border-left: 3px solid #6366f1;
+            border-radius: 0 12px 12px 0;
+            padding: 0.8rem 0.95rem;
+            margin: 0.55rem 0;
+            font-size: 0.84rem;
+            color: #334155 !important;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .source-page {
+            display: inline-block;
+            background: #eef2ff;
+            color: #4338ca !important;
+            font-size: 0.66rem;
+            font-weight: 700;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            margin-bottom: 0.4rem;
+            letter-spacing: 0.04em;
+        }
+
+        /* ---------- Expanders & misc ---------- */
+        div[data-testid="stExpander"] {
+            border: 1px solid #e6e9f0 !important;
+            border-radius: 14px !important;
+            background: #ffffff !important;
+            overflow: hidden;
+        }
+        div[data-testid="stExpander"] summary { font-weight: 600; }
+        .stAlert { border-radius: 12px; }
+        .small-note { font-size: 0.78rem; color: #64748b; line-height: 1.5; }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 900px) {
+            .block-container { padding: 1rem 1rem 7rem 1rem !important; }
+            .hero { padding: 1.6rem 1.4rem; border-radius: 18px; }
+            .hero h1 { font-size: 1.75rem; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         </style>
         """
@@ -1187,79 +1194,12 @@ def submit_question(question: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Display helpers
+# Display helpers & UI rendering
 # ---------------------------------------------------------------------------
-def display_sources(sources: list[dict[str, Any]]) -> None:
-    """
-    Display the source excerpts used for the answer, grouped by page.
-    Shows unique page references and the chunk text (which includes the
-    original [Page N] prefix).
-    """
-    if not sources:
-        return
-
-    # Group by page number
-    by_page: dict[int, list[dict[str, Any]]] = {}
-    for chunk in sources:
-        by_page.setdefault(chunk["page_number"], []).append(chunk)
-
-    st.markdown("### Source References")
-    for page_number in sorted(by_page.keys()):
-        page_label = f"Page {page_number}"
-        with st.expander(f"View content from {page_label} ({len(by_page[page_number])} excerpt(s))"):
-            for chunk in by_page[page_number]:
-                st.markdown(f"**Excerpt:** {chunk['text']}")
-
-
-def display_status_card() -> None:
-    """Display the current document processing status and metadata."""
-    status = st.session_state.get("doc_status", "Waiting for document")
-    error = st.session_state.get("doc_error")
-
-    if error:
-        st.markdown(f"**Error:** {error}")
-
-    if status == "Document ready":
-        st.markdown("**Status:** Document ready")
-    elif status == "Processing failed":
-        st.markdown("**Status:** Processing failed")
-    else:
-        st.markdown(f"**Status:** {status}")
-
-    if st.session_state.get("doc_ready"):
-        metrics = [
-            ("Pages", st.session_state.get("doc_pages", 0)),
-            ("Chunks", st.session_state.get("doc_chunks", 0)),
-            ("Characters", st.session_state.get("doc_chars", 0)),
-        ]
-        metric_html = " ".join(
-            "<div class='metric-box'><div class='metric-label'>{}</div><div class='metric-value'>{}</div></div>".format(label, value)
-            for label, value in metrics
-        )
-        st.markdown(f"<div class='metric-row'>{metric_html}</div>", unsafe_allow_html=True)
-
-    st.caption(
-        f"Document: {st.session_state.get('doc_name') or 'N/A'} | File hash: "
-        f"{st.session_state.get('doc_hash') or 'N/A'}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# UI rendering
-# ---------------------------------------------------------------------------
-def render_header() -> None:
-    """Render the main application header."""
-    st.markdown(
-        """
-        <div class="app-header">
-            <span class="header-badge">DocuAI</span>
-            <h1>DocuAI</h1>
-            <div class="subtitle">Your documents. Your answers. Powered by AI.</div>
-            <div class="description">Upload a PDF and ask questions. Answers are grounded in your document's content, with page citations.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+_ICON_FILE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+_ICON_UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'
+_ICON_CHAT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+_ICON_CITE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>'
 
 
 def _status_pill_html(status: str) -> str:
@@ -1276,6 +1216,78 @@ def _status_pill_html(status: str) -> str:
     }:
         return "<span class='status-pill status-processing'>Processing</span>"
     return "<span class='status-pill status-waiting'>Waiting for document</span>"
+
+
+def display_sources(sources: list[dict[str, Any]]) -> None:
+    """Display the retrieved source excerpts grouped by page."""
+    if not sources:
+        return
+    by_page: dict[int, list[dict[str, Any]]] = {}
+    for chunk in sources:
+        by_page.setdefault(chunk["page_number"], []).append(chunk)
+    pages = sorted(by_page.keys())
+    pages_label = ", ".join(str(p) for p in pages)
+    label = f"Sources - Pages {pages_label}" if len(pages) > 1 else f"Sources - Page {pages_label}"
+    with st.expander(label):
+        for page_number in pages:
+            for chunk in by_page[page_number]:
+                escaped = html.escape(chunk["text"])
+                st.markdown(
+                    f"<div class='source-box'><span class='source-page'>Page {page_number}</span>"
+                    f"<div>{escaped}</div></div>",
+                    unsafe_allow_html=True,
+                )
+
+
+def render_doc_overview() -> None:
+    """Render the loaded document overview card with key metrics."""
+    status = st.session_state.get("doc_status", "Waiting for document")
+    doc_name = html.escape(str(st.session_state.get("doc_name") or "Document"))
+    pages = st.session_state.get("doc_pages", 0)
+    chunks = st.session_state.get("doc_chunks", 0)
+    chars = st.session_state.get("doc_chars", 0)
+    top_k = st.session_state.get("top_k", DEFAULT_TOP_K)
+    st.markdown(
+        f"""
+        <div class="doc-card">
+            <div class="doc-head">
+                <div class="doc-icon">{_ICON_FILE}</div>
+                <div>
+                    <div class="doc-title">{doc_name}</div>
+                    <div class="doc-sub">{_status_pill_html(status)}</div>
+                </div>
+            </div>
+            <div class="stats-row">
+                <div class="stat"><div class="stat-label">Pages</div><div class="stat-value">{pages}</div></div>
+                <div class="stat"><div class="stat-label">Chunks</div><div class="stat-value">{chunks}</div></div>
+                <div class="stat"><div class="stat-label">Characters</div><div class="stat-value">{chars:,}</div></div>
+                <div class="stat"><div class="stat-label">Top-K</div><div class="stat-value">{top_k}</div></div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_header() -> None:
+    """Render the hero header."""
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-badge">AI Document Assistant</div>
+            <h1>DocuAI</h1>
+            <div class="hero-sub">Your documents. Your answers. Powered by AI.</div>
+            <div class="hero-desc">Upload a PDF, ask questions in plain language, and get answers grounded strictly in your document with page-level citations.</div>
+            <div class="hero-pills">
+                <span class="hero-pill">Grounded answers</span>
+                <span class="hero-pill">Page citations</span>
+                <span class="hero-pill">Local embeddings</span>
+                <span class="hero-pill">Fast inference</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_sidebar() -> Any:
@@ -1306,12 +1318,16 @@ def render_sidebar() -> Any:
             type=["pdf"],
             accept_multiple_files=False,
             help="Upload a .pdf file (max 25 MB).",
+            key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
         )
         status = st.session_state.get("doc_status", "Waiting for document")
-        st.markdown(_status_pill_html(status), unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='margin-top:0.5rem'>{_status_pill_html(status)}</div>",
+            unsafe_allow_html=True,
+        )
         if st.session_state.get("doc_ready"):
             st.markdown(
-                f"<div class='sidebar-doc-meta'>{st.session_state.get('doc_name')} | "
+                f"<div class='sidebar-doc-meta'>{html.escape(str(st.session_state.get('doc_name')))} | "
                 f"{st.session_state.get('doc_pages')} pages | "
                 f"{st.session_state.get('doc_chunks')} chunks</div>",
                 unsafe_allow_html=True,
@@ -1349,7 +1365,7 @@ def render_sidebar() -> Any:
             st.markdown("<span class='status-pill status-ready'>Key configured</span>", unsafe_allow_html=True)
             st.markdown(f"<div class='sidebar-doc-meta'>Source: {key_source}</div>", unsafe_allow_html=True)
         model_name = get_groq_model()
-        st.markdown(f"<div class='sidebar-doc-meta'>Model: {model_name}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='sidebar-doc-meta'>Model: {html.escape(model_name)}</div>", unsafe_allow_html=True)
 
     # --- Retrieval settings card ---
     with st.container(border=True):
@@ -1368,11 +1384,20 @@ def render_sidebar() -> Any:
         st.markdown("<div class='sidebar-section-title'>Actions</div>", unsafe_allow_html=True)
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Remove document", use_container_width=True):
-                reset_document_state(clear_chat=True)
+            st.button(
+                "Remove document",
+                use_container_width=True,
+                key="remove_document_btn",
+                on_click=reset_document_state,
+                kwargs={"clear_chat": True},
+            )
         with col2:
-            if st.button("Clear chat", use_container_width=True):
-                clear_chat_history()
+            st.button(
+                "Clear chat",
+                use_container_width=True,
+                key="clear_chat_btn",
+                on_click=clear_chat_history,
+            )
 
     return uploaded_file
 
@@ -1380,32 +1405,44 @@ def render_sidebar() -> Any:
 def render_welcome() -> None:
     """Welcome screen shown when no document is uploaded."""
     st.markdown(
-        """
-        <div class="welcome-card">
-            <h2>Welcome to DocuAI</h2>
-            <p>Upload a PDF document from the sidebar, then ask questions. Your answers will be grounded in the document's content, with page citations.</p>
+        f"""
+        <div class="section-label">Get started</div>
+        <div class="section-title">Upload a PDF to begin</div>
+        <div class="section-desc">Use the Document panel in the sidebar to add a PDF. DocuAI reads it page by page, builds a searchable index, and answers using only your document.</div>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">{_ICON_UPLOAD}</div>
+                <div class="feature-title">Upload your PDF</div>
+                <div class="feature-desc">Text-based PDFs up to 25 MB. Scanned files are processed with OCR when available.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">{_ICON_CHAT}</div>
+                <div class="feature-title">Ask in plain language</div>
+                <div class="feature-desc">Ask follow-up questions naturally and get concise, structured answers.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">{_ICON_CITE}</div>
+                <div class="feature-title">Cited answers</div>
+                <div class="feature-desc">Every answer references the exact source pages, with excerpts you can inspect.</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    features = [
-        ("Upload a PDF", "Add a PDF file to get started."),
-        ("Ask questions", "Chat with the document using natural language."),
-        ("Cited answers", "Every answer references the source pages."),
-    ]
-    feature_html = " ".join(
-        "<div class='feature-item'><div class='f-title'>{}</div><div class='f-desc'>{}</div></div>".format(title, desc)
-        for title, desc in features
-    )
-    st.markdown(f"<div class='feature-grid'>{feature_html}</div>", unsafe_allow_html=True)
 
 
 def render_suggested_questions() -> None:
     """Display clickable suggested example questions."""
-    st.markdown("### Suggested Questions")
-    for q in SUGGESTED_QUESTIONS:
-        if st.button(q, use_container_width=True):
-            submit_question(q)
+    st.markdown(
+        "<div class='section-label' style='margin-top:0.25rem'>Suggestions</div>"
+        "<div class='section-title' style='font-size:1.05rem'>Try asking</div>",
+        unsafe_allow_html=True,
+    )
+    cols = st.columns(3)
+    for i, question in enumerate(SUGGESTED_QUESTIONS):
+        with cols[i % 3]:
+            if st.button(question, use_container_width=True, key=f"suggested_question_{i}"):
+                submit_question(question)
 
 
 def render_chat() -> None:
@@ -1416,9 +1453,12 @@ def render_chat() -> None:
             if msg["role"] == "assistant" and msg.get("sources"):
                 display_sources(msg["sources"])
 
-    question = st.chat_input("Ask a question about the document...", key="chat_input")
-    if question is not None and question.strip():
-        submit_question(question)
+    if st.session_state.get("doc_ready"):
+        question = st.chat_input("Ask a question about your document...", key="chat_input")
+        if question is not None and question.strip():
+            submit_question(question)
+    else:
+        st.caption("Upload a PDF to start asking questions.")
 
 
 def main() -> None:
@@ -1429,32 +1469,27 @@ def main() -> None:
     with st.sidebar:
         uploaded_file = render_sidebar()
 
-    # Process any newly uploaded file (outside the sidebar container
-    # so progress indicators and errors appear in the main area).
+    # Process any newly uploaded file (outside the sidebar container so
+    # progress indicators and errors appear in the main area).
     if uploaded_file is not None:
         handle_upload(uploaded_file)
 
     # Main header
     render_header()
 
-    # Workspace
-    doc_ready = bool(st.session_state.get("doc_ready", False))
+    # Show a clear error card if the last processing attempt failed
+    if st.session_state.get("doc_error"):
+        st.error(st.session_state["doc_error"])
 
-    if not doc_ready:
-        # Welcome screen when no document is uploaded
+    # Workspace
+    if not st.session_state.get("doc_ready", False):
         render_welcome()
     else:
-        # Document loaded: show status card and document information
-        display_status_card()
+        render_doc_overview()
         if not st.session_state.messages:
-            st.markdown("### Document Information")
-            st.markdown(f"**File:** {st.session_state.doc_name}")
-            st.markdown(f"**Pages:** {st.session_state.doc_pages}")
-            st.markdown(f"**Chunks:** {st.session_state.doc_chunks}")
-            st.markdown(f"**Characters:** {st.session_state.doc_chars}")
             render_suggested_questions()
 
-    # Chat interface (messages + input) always available
+    # Chat interface (messages + input)
     render_chat()
 
 
