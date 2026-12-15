@@ -73,403 +73,200 @@ def _inject_css(css: str) -> None:
 
 
 def configure_page() -> None:
-    """Configure Streamlit page settings and inject the custom design system."""
+    """Configure a polished, sidebar-free, single-workspace experience."""
     st.set_page_config(
         page_title=APP_NAME,
-        page_icon=None,
+        page_icon="📄",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
     _inject_css(
-        """
+        r"""
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 
+        :root {
+            --ink: #172033;
+            --muted: #718096;
+            --line: #e7eaf2;
+            --surface: #ffffff;
+            --accent: #635bdb;
+            --accent-dark: #5047c8;
+            --accent-soft: #f0efff;
+        }
         html, body, [class*="css"], .stApp, .stApp * {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
-        .stApp { background: #f4f5fb !important; color: #0f172a; }
+        .stApp {
+            color: var(--ink) !important;
+            background:
+                radial-gradient(ellipse at 12% 0%, rgba(224,222,255,.55), transparent 34%),
+                radial-gradient(ellipse at 92% 8%, rgba(225,239,255,.55), transparent 30%),
+                #f7f8fc !important;
+        }
         .block-container {
-            padding: 1.6rem 2rem 8rem 2rem !important;
-            max-width: 1320px;
+            max-width: 1080px !important;
+            padding: 1.15rem 1.5rem 8rem 1.5rem !important;
         }
-
-        /* ---------- Hide Streamlit chrome ---------- */
-        header[data-testid="stHeader"],
-        [data-testid="stToolbar"],
-        [data-testid="stDecoration"],
-        [data-testid="stStatusWidget"],
+        header[data-testid="stHeader"], [data-testid="stToolbar"],
+        [data-testid="stDecoration"], [data-testid="stStatusWidget"],
+        [data-testid="collapsedControl"], section[data-testid="stSidebar"],
         footer, #MainMenu { display: none !important; }
+        .stApp p, .stApp li, .stApp label, .stApp small { color: var(--ink); }
 
-        /* ---------- Base text ---------- */
-        .stApp p, .stApp li, .stApp label, .stApp small { color: #0f172a; }
-
-        /* ---------- Sidebar ---------- */
-        section[data-testid="stSidebar"] {
-            background: #ffffff !important;
-            border-right: 1px solid #e6e9f0;
+        /* Top navigation */
+        .topbar {
+            display:flex; align-items:center; justify-content:space-between;
+            gap:1rem; padding:.25rem 0 1.25rem; border-bottom:1px solid rgba(225,229,239,.85);
+            margin-bottom:2.6rem;
         }
-        section[data-testid="stSidebar"] > div:first-child { padding-top: 0.6rem; }
-        section[data-testid="stSidebar"] * { color: #0f172a; }
-        section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
-            background: #ffffff;
-            border: 1px solid #e6e9f0;
-            border-radius: 16px;
-            padding: 1rem 1.05rem 1.05rem 1.05rem;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            margin-bottom: 0.85rem;
-        }
-        .sidebar-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.35rem 0.15rem 1rem 0.15rem;
-        }
+        .brand { display:flex; align-items:center; gap:.72rem; }
         .brand-mark {
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            background: linear-gradient(135deg, #4338ca, #7c3aed);
-            color: #ffffff !important;
-            font-weight: 800;
-            font-size: 1.08rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(67, 56, 202, 0.28);
+            width:40px; height:40px; border-radius:13px;
+            display:flex; align-items:center; justify-content:center;
+            color:#fff !important; font-size:1.12rem; font-weight:800;
+            background:linear-gradient(145deg,#8178f4,#554bc9);
+            box-shadow:0 7px 18px rgba(99,91,219,.24);
         }
-        .brand-name {
-            font-size: 1.12rem;
-            font-weight: 800;
-            color: #0f172a !important;
-            letter-spacing: -0.01em;
-            line-height: 1.15;
-        }
-        .brand-tag {
-            font-size: 0.64rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #64748b !important;
-            font-weight: 600;
-            margin-top: 0.12rem;
-        }
-        .sidebar-section-title {
-            font-size: 0.68rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #4f46e5 !important;
-            margin: 0 0 0.55rem 0;
-        }
-        .sidebar-doc-meta {
-            font-size: 0.72rem;
-            color: #64748b !important;
-            margin-top: 0.45rem;
-            line-height: 1.5;
-            word-break: break-word;
-        }
-        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
-            border: 1.5px dashed #c7d2fe;
-            border-radius: 12px;
-            background: #f8f9ff;
-            padding: 0.75rem;
-        }
-        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"]:hover {
-            border-color: #6366f1;
-            background: #f3f4ff;
-        }
-        section[data-testid="stSidebar"] .stButton > button {
-            width: 100%;
-            border-radius: 10px;
-            border: 1px solid #e2e6ef;
-            background: #f8fafc;
-            color: #0f172a !important;
-            font-weight: 600;
-            font-size: 0.78rem;
-            padding: 0.45rem 0.5rem;
-        }
-        section[data-testid="stSidebar"] .stButton > button:hover {
-            border-color: #c7d2fe;
-            background: #eef2ff;
-            color: #3730a3 !important;
-        }
+        .brand-name { color:#172033 !important; font:800 1.12rem 'Manrope',sans-serif; letter-spacing:-.04em; }
+        .brand-caption { color:#8992a6 !important; font-size:.65rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; margin-top:.05rem; }
+        .topbar-note { color:#778198 !important; font-size:.78rem; text-align:right; }
+        .topbar-note strong { color:#48536b !important; font-weight:700; }
 
-        /* ---------- Status pills ---------- */
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            padding: 0.3rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.02em;
+        /* Landing hero */
+        .hero-wrap { text-align:center; max-width:760px; margin:0 auto 1.8rem; }
+        .hero-eyebrow {
+            display:inline-flex; align-items:center; gap:.45rem;
+            padding:.38rem .8rem; border:1px solid #e4e2ff; border-radius:999px;
+            background:rgba(255,255,255,.7); color:#5b54c9 !important;
+            font-size:.68rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+            box-shadow:0 2px 8px rgba(25,32,60,.03);
         }
-        .status-ready { background: #ecfdf5; color: #065f46 !important; border: 1px solid #a7f3d0; }
-        .status-waiting { background: #fff7ed; color: #9a3412 !important; border: 1px solid #fed7aa; }
-        .status-error { background: #fef2f2; color: #991b1b !important; border: 1px solid #fecaca; }
-        .status-processing { background: #eef2ff; color: #3730a3 !important; border: 1px solid #c7d2fe; }
+        .hero-title {
+            margin:1.05rem 0 .75rem; color:#172033 !important;
+            font:800 clamp(2.15rem,5vw,3.55rem)/1.09 'Manrope',sans-serif;
+            letter-spacing:-.065em;
+        }
+        .hero-title span {
+            background:linear-gradient(100deg,#655ce0 10%,#8a65db 70%,#5d8bdd 100%);
+            -webkit-background-clip:text; background-clip:text; color:transparent !important;
+        }
+        .hero-copy { max-width:620px; margin:0 auto; color:#778198 !important; font-size:1.02rem; line-height:1.75; }
+        .hero-trust { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:1.1rem; margin-top:1.1rem; color:#7d879b !important; font-size:.75rem; }
+        .hero-trust span { display:inline-flex; align-items:center; gap:.35rem; }
 
-        /* ---------- Hero ---------- */
-        .hero {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(135deg, #312e81 0%, #4338ca 52%, #6d28d9 100%);
-            border-radius: 22px;
-            padding: 2.3rem 2.5rem;
-            color: #ffffff;
-            margin-bottom: 1.4rem;
-            box-shadow: 0 14px 34px rgba(67, 56, 202, 0.22);
+        /* Upload surface */
+        .upload-heading { font:800 1rem 'Manrope',sans-serif; color:#202a40 !important; margin-bottom:.24rem; }
+        .upload-subheading { font-size:.8rem; color:#8791a5 !important; margin-bottom:.65rem; }
+        [data-testid="stFileUploader"] { margin-top:.15rem; }
+        [data-testid="stFileUploaderDropzone"] {
+            background:linear-gradient(135deg,#fbfbff,#f7f8ff) !important;
+            border:1.5px dashed #c9c9f1 !important; border-radius:17px !important;
+            padding:1.2rem .9rem !important; transition:all .18s ease;
         }
-        .hero::after {
-            content: "";
-            position: absolute;
-            right: -70px;
-            top: -90px;
-            width: 300px;
-            height: 300px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 68%);
-            pointer-events: none;
+        [data-testid="stFileUploaderDropzone"]:hover {
+            border-color:#8179e8 !important; background:#f4f3ff !important;
         }
-        .hero > * { position: relative; z-index: 1; }
-        .hero-badge {
-            display: inline-block;
-            background: rgba(255,255,255,0.14);
-            border: 1px solid rgba(255,255,255,0.24);
-            color: #e0e7ff !important;
-            padding: 0.28rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.66rem;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            margin-bottom: 0.85rem;
+        [data-testid="stFileUploaderDropzone"] button {
+            border:1px solid #dcdafa !important; border-radius:10px !important;
+            background:#fff !important; color:#514ac2 !important; font-weight:700 !important;
         }
-        .hero h1 {
-            margin: 0;
-            font-size: 2.35rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            color: #ffffff !important;
-            line-height: 1.1;
-        }
-        .hero-sub {
-            margin-top: 0.5rem;
-            font-size: 1.05rem;
-            font-weight: 500;
-            color: #e0e7ff !important;
-        }
-        .hero-desc {
-            margin-top: 0.65rem;
-            font-size: 0.9rem;
-            color: #c7d2fe !important;
-            max-width: 640px;
-            line-height: 1.6;
-        }
-        .hero-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.15rem; }
-        .hero-pill {
-            background: rgba(255,255,255,0.12);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #e0e7ff !important;
-            padding: 0.3rem 0.75rem;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 500;
-        }
+        [data-testid="stFileUploaderDropzoneInstructions"] { color:#69748d !important; }
+        [data-testid="stFileUploaderFile"] { border-radius:12px !important; }
 
-        /* ---------- Section headings ---------- */
-        .section-label {
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: #6366f1 !important;
-            margin-bottom: 0.25rem;
-        }
-        .section-title {
-            font-size: 1.3rem;
-            font-weight: 800;
-            color: #0f172a;
-            letter-spacing: -0.02em;
-            margin-bottom: 0.35rem;
-        }
-        .section-desc {
-            font-size: 0.88rem;
-            color: #64748b !important;
-            margin-bottom: 1rem;
-            line-height: 1.6;
-        }
-
-        /* ---------- Feature cards ---------- */
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 1rem;
-            margin-top: 1.1rem;
-        }
+        /* Feature tiles */
+        .feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.9rem; margin:1.35rem 0 1.6rem; }
         .feature-card {
-            background: #ffffff;
-            border: 1px solid #e6e9f0;
-            border-radius: 16px;
-            padding: 1.35rem 1.4rem;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            transition: box-shadow 0.2s ease, transform 0.2s ease;
-        }
-        .feature-card:hover {
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
-            transform: translateY(-1px);
+            background:rgba(255,255,255,.82); border:1px solid #e9ebf3; border-radius:16px;
+            padding:1.05rem 1.1rem; box-shadow:0 4px 15px rgba(31,42,70,.025);
         }
         .feature-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 11px;
-            background: #eef2ff;
-            color: #4338ca;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 0.85rem;
+            width:34px; height:34px; border-radius:11px; display:flex; align-items:center;
+            justify-content:center; background:#f0efff; color:#625bd5; margin-bottom:.75rem;
         }
-        .feature-title { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 0.3rem; }
-        .feature-desc { font-size: 0.82rem; color: #64748b !important; line-height: 1.55; }
+        .feature-title { color:#263149 !important; font:700 .86rem 'Manrope',sans-serif; margin-bottom:.28rem; }
+        .feature-desc { color:#8590a4 !important; font-size:.75rem; line-height:1.55; }
 
-        /* ---------- Document overview ---------- */
+        /* General surfaces and document card */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background:rgba(255,255,255,.92) !important; border:1px solid #e8eaf2 !important;
+            border-radius:19px !important; box-shadow:0 10px 30px rgba(31,42,70,.045) !important;
+        }
+        .section-label { color:#6b63d5 !important; font-size:.67rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:.3rem; }
+        .section-title { color:#1e293b !important; font:800 1.35rem 'Manrope',sans-serif; letter-spacing:-.035em; margin-bottom:.35rem; }
+        .section-desc { color:#7c879c !important; font-size:.84rem; line-height:1.6; margin-bottom:1rem; }
         .doc-card {
-            background: #ffffff;
-            border: 1px solid #e6e9f0;
-            border-radius: 18px;
-            padding: 1.35rem 1.5rem;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-            margin-bottom: 1.1rem;
+            background:#fff; border:1px solid #e8eaf2; border-radius:18px;
+            padding:1.15rem 1.25rem; margin:1.1rem 0 1.2rem;
+            box-shadow:0 7px 22px rgba(31,42,70,.035);
         }
-        .doc-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
-        .doc-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            background: #eef2ff;
-            color: #4338ca;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .doc-title { font-size: 1.02rem; font-weight: 700; color: #0f172a; word-break: break-word; }
-        .doc-sub { font-size: 0.78rem; color: #64748b; margin-top: 0.28rem; }
-        .stats-row {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.7rem;
-            margin-top: 1.05rem;
-        }
-        .stat {
-            background: #f8fafc;
-            border: 1px solid #eef1f6;
-            border-radius: 12px;
-            padding: 0.65rem 0.85rem;
-        }
-        .stat-label {
-            font-size: 0.64rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #64748b;
-        }
-        .stat-value { font-size: 1.12rem; font-weight: 800; color: #0f172a; margin-top: 0.12rem; }
+        .doc-head { display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; }
+        .doc-icon { width:43px; height:43px; border-radius:13px; display:flex; align-items:center; justify-content:center; background:#f0efff; color:#6058d0; }
+        .doc-title { color:#202a40 !important; font:700 .95rem 'Manrope',sans-serif; word-break:break-word; }
+        .doc-sub { color:#8590a4 !important; font-size:.74rem; margin-top:.25rem; }
+        .stats-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; margin-top:1rem; }
+        .stat { background:#f8f9fc; border:1px solid #eef0f5; border-radius:12px; padding:.65rem .8rem; }
+        .stat-label { color:#8a94a7 !important; font-size:.62rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+        .stat-value { color:#29344b !important; font:800 1.08rem 'Manrope',sans-serif; margin-top:.1rem; }
 
-        /* ---------- Buttons (main area) ---------- */
+        /* Status */
+        .status-pill { display:inline-flex; align-items:center; gap:.35rem; padding:.27rem .68rem; border-radius:999px; font-size:.67rem; font-weight:800; }
+        .status-ready { background:#eaf8f1; color:#168452 !important; border:1px solid #cdeedc; }
+        .status-waiting { background:#fff7e9; color:#a76c12 !important; border:1px solid #f5e3bd; }
+        .status-error { background:#fff0f0; color:#bd4545 !important; border:1px solid #f4d0d0; }
+        .status-processing { background:#f0efff; color:#5b54c9 !important; border:1px solid #dedcff; }
+
+        /* Buttons */
         .stButton > button {
-            border-radius: 12px;
-            border: 1px solid #e2e6ef;
-            background: #ffffff;
-            color: #0f172a !important;
-            font-weight: 600;
-            font-size: 0.84rem;
-            padding: 0.55rem 0.9rem;
-            transition: all 0.15s ease;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            min-height:2.55rem; border-radius:11px !important; border:1px solid #e4e7f0 !important;
+            background:#fff !important; color:#46516a !important; font-weight:700 !important;
+            font-size:.79rem !important; box-shadow:0 2px 6px rgba(28,39,68,.035) !important;
+            transition:all .16s ease;
         }
-        .stButton > button:hover {
-            border-color: #c7d2fe;
-            background: #f5f6ff;
-            color: #3730a3 !important;
-        }
+        .stButton > button:hover { border-color:#c8c4f6 !important; background:#f8f7ff !important; color:#5149c7 !important; transform:translateY(-1px); }
+        .stButton > button[kind="primary"] { background:linear-gradient(110deg,#6860df,#5950cb) !important; color:#fff !important; border:0 !important; box-shadow:0 5px 14px rgba(96,88,210,.2) !important; }
+        .stButton > button[kind="primary"]:hover { background:linear-gradient(110deg,#5e56d4,#4f46bc) !important; color:#fff !important; }
 
-        /* ---------- Chat ---------- */
-        [data-testid="stChatMessage"] { background: transparent !important; padding: 0.35rem 0 !important; }
+        /* Chat experience */
+        [data-testid="stChatMessage"] { background:transparent !important; padding:.35rem 0 !important; }
         [data-testid="stChatMessageContent"] {
-            background: #ffffff;
-            border: 1px solid #e6e9f0;
-            border-radius: 16px !important;
-            padding: 0.95rem 1.15rem !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            color: #0f172a !important;
+            background:#fff; border:1px solid #e8eaf2; border-radius:17px !important;
+            padding:.95rem 1.1rem !important; box-shadow:0 4px 13px rgba(31,42,70,.035); color:#253149 !important;
         }
-        [data-testid="stChatMessageContent"] p { color: #0f172a !important; }
+        [data-testid="stChatMessageContent"] p { color:#253149 !important; line-height:1.7; }
         div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
-            background: #eef2ff;
-            border-color: #dfe3ff;
+            background:#f0efff; border-color:#e0defd;
         }
-        [data-testid="stBottom"] > div {
-            background: linear-gradient(180deg, rgba(244, 245, 251, 0), #f4f5fb 40%) !important;
-        }
+        [data-testid="stBottom"] > div { background:linear-gradient(180deg,rgba(247,248,252,0),#f7f8fc 35%) !important; }
         [data-testid="stChatInput"], [data-testid="stChatInputContainer"] {
-            background: #ffffff !important;
-            border: 1px solid #dfe3ee !important;
-            border-radius: 16px !important;
-            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+            background:#fff !important; border:1px solid #dedff0 !important; border-radius:18px !important;
+            box-shadow:0 9px 30px rgba(36,43,78,.09) !important;
         }
-        [data-testid="stChatInput"] textarea { color: #0f172a !important; }
+        [data-testid="stChatInput"] textarea { color:#263149 !important; font-size:.88rem !important; }
+        [data-testid="stChatInput"] textarea::placeholder { color:#9aa3b4 !important; }
 
-        /* ---------- Sources ---------- */
-        .source-box {
-            background: #f8fafc;
-            border: 1px solid #e6e9f0;
-            border-left: 3px solid #6366f1;
-            border-radius: 0 12px 12px 0;
-            padding: 0.8rem 0.95rem;
-            margin: 0.55rem 0;
-            font-size: 0.84rem;
-            color: #334155 !important;
-            line-height: 1.6;
-            white-space: pre-wrap;
-        }
-        .source-page {
-            display: inline-block;
-            background: #eef2ff;
-            color: #4338ca !important;
-            font-size: 0.66rem;
-            font-weight: 700;
-            padding: 0.16rem 0.55rem;
-            border-radius: 999px;
-            margin-bottom: 0.4rem;
-            letter-spacing: 0.04em;
-        }
+        /* Sources, expanders, alerts */
+        .source-box { background:#f8f9fc; border:1px solid #e8eaf2; border-left:3px solid #7971df; border-radius:0 12px 12px 0; padding:.8rem .95rem; margin:.55rem 0; font-size:.8rem; color:#526078 !important; line-height:1.65; white-space:pre-wrap; }
+        .source-page { display:inline-block; background:#efeeff; color:#5c55ca !important; font-size:.65rem; font-weight:800; padding:.16rem .55rem; border-radius:999px; margin-bottom:.4rem; }
+        div[data-testid="stExpander"] { border:1px solid #e8eaf2 !important; border-radius:14px !important; background:rgba(255,255,255,.88) !important; overflow:hidden; }
+        div[data-testid="stExpander"] summary { color:#45516a !important; font-size:.82rem; font-weight:700; }
+        .stAlert { border-radius:13px !important; }
+        .small-note { color:#8993a6 !important; font-size:.73rem; line-height:1.55; }
+        .chat-section-title { color:#202a40 !important; font:800 1.03rem 'Manrope',sans-serif; margin:1.2rem 0 .65rem; }
 
-        /* ---------- Expanders & misc ---------- */
-        div[data-testid="stExpander"] {
-            border: 1px solid #e6e9f0 !important;
-            border-radius: 14px !important;
-            background: #ffffff !important;
-            overflow: hidden;
-        }
-        div[data-testid="stExpander"] summary { font-weight: 600; }
-        .stAlert { border-radius: 12px; }
-        .small-note { font-size: 0.78rem; color: #64748b; line-height: 1.5; }
-
-        /* ---------- Responsive ---------- */
-        @media (max-width: 900px) {
-            .block-container { padding: 1rem 1rem 7rem 1rem !important; }
-            .hero { padding: 1.6rem 1.4rem; border-radius: 18px; }
-            .hero h1 { font-size: 1.75rem; }
-            .feature-grid { grid-template-columns: 1fr; }
-            .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 760px) {
+            .block-container { padding:1rem .8rem 7rem .8rem !important; }
+            .topbar { margin-bottom:1.8rem; }
+            .topbar-note { display:none; }
+            .hero-wrap { margin-bottom:1.35rem; }
+            .hero-title { font-size:2.15rem; }
+            .hero-copy { font-size:.9rem; }
+            .feature-grid { grid-template-columns:1fr; gap:.65rem; }
+            .stats-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
         }
         </style>
         """
     )
-
 
 # ---------------------------------------------------------------------------
 # Session state
@@ -530,7 +327,7 @@ def clear_chat_history() -> None:
 
 
 def get_groq_api_key_from_state() -> str | None:
-    """Return the configured Groq API key (from secrets or sidebar input)."""
+    """Return the configured Groq API key (from secrets or the main-page settings)."""
     key = st.session_state.get("groq_api_key")
     if key and key.strip():
         return key.strip()
@@ -968,7 +765,7 @@ def handle_user_question(
     Never raises for expected failure modes; returns a graceful message.
     """
     if api_key is None:
-        return "Groq API key is not configured. Please add it in the sidebar.", []
+        return "Groq API key is not configured. Please add it in API settings above the chat.", []
     if not validate_api_key_format(api_key):
         return "The configured Groq API key appears to be invalid. Please check it and try again.", []
 
@@ -1270,19 +1067,49 @@ def render_doc_overview() -> None:
 
 
 def render_header() -> None:
-    """Render the hero header."""
+    """Render the compact product navigation bar."""
+    api_key = get_groq_api_key_from_state()
+    api_status = "AI connected" if api_key else "AI setup needed"
+    api_class = "status-ready" if api_key else "status-waiting"
+
     st.markdown(
-        """
-        <div class="hero">
-            <div class="hero-badge">AI Document Assistant</div>
-            <h1>DocuAI</h1>
-            <div class="hero-sub">Your documents. Your answers. Powered by AI.</div>
-            <div class="hero-desc">Upload a PDF, ask questions in plain language, and get answers grounded strictly in your document with page-level citations.</div>
-            <div class="hero-pills">
-                <span class="hero-pill">Grounded answers</span>
-                <span class="hero-pill">Page citations</span>
-                <span class="hero-pill">Local embeddings</span>
-                <span class="hero-pill">Fast inference</span>
+        f"""
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-mark">D</div>
+                <div>
+                    <div class="brand-name">DocuAI</div>
+                    <div class="brand-caption">Document intelligence</div>
+                </div>
+            </div>
+            <div class="topbar-note"><strong>{api_status}</strong> · Private, document-grounded answers</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_intro() -> None:
+    """Show a focused chat-style landing hero."""
+    if st.session_state.get("doc_ready"):
+        title = 'Your document is ready.<br><span>Let’s explore it.</span>'
+        copy = "Ask naturally. DocuAI will find relevant passages and answer with page-level references from your PDF."
+        eyebrow = "YOUR DOCUMENT WORKSPACE"
+    else:
+        title = 'Make every PDF<br><span>easy to understand.</span>'
+        copy = "Upload a document, ask questions in plain language, and get clear answers backed by the exact pages they came from."
+        eyebrow = "YOUR AI DOCUMENT ASSISTANT"
+
+    st.markdown(
+        f"""
+        <div class="hero-wrap">
+            <div class="hero-eyebrow">✦ &nbsp;{eyebrow}</div>
+            <h1 class="hero-title">{title}</h1>
+            <p class="hero-copy">{copy}</p>
+            <div class="hero-trust">
+                <span>✓ Answers grounded in your PDF</span>
+                <span>✓ Page-level citations</span>
+                <span>✓ No external document knowledge</span>
             </div>
         </div>
         """,
@@ -1290,141 +1117,114 @@ def render_header() -> None:
     )
 
 
-def render_sidebar() -> Any:
-    """Render the sidebar: upload, API config, document status, settings.
+def _load_secret_api_key() -> str | None:
+    """Load a configured API key from Streamlit secrets, when available."""
+    try:
+        secret = st.secrets.get("GROQ_API_KEY")
+        if secret and str(secret).strip():
+            st.session_state.groq_api_key = str(secret).strip()
+            return str(secret).strip()
+    except Exception:
+        pass
+    return None
 
-    Returns the currently uploaded file (if any) so the caller can
-    process it outside the sidebar container.
-    """
-    st.markdown(
-        """
-        <div class="sidebar-brand">
-            <div class="brand-mark">D</div>
-            <div>
-                <div class="brand-name">DocuAI</div>
-                <div class="brand-tag">Document Intelligence</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
 
-    # --- Document card ---
+def render_settings() -> None:
+    """Keep API configuration and retrieval controls accessible on the page."""
+    secret_key = _load_secret_api_key()
+    configured_key = secret_key or get_groq_api_key_from_state()
+
+    with st.expander("⚙️  API connection & answer settings", expanded=not bool(configured_key)):
+        left, right = st.columns([1.5, 1])
+        with left:
+            st.markdown("**Groq API key**")
+            if secret_key:
+                st.success("API key securely loaded from Streamlit Secrets.")
+            else:
+                api_key_input = st.text_input(
+                    "Enter your Groq API key",
+                    type="password",
+                    placeholder="gsk_••••••••••••••••",
+                    help="Your key is kept in this Streamlit session. For deployment, use Streamlit Secrets.",
+                    key="main_page_groq_api_key",
+                    label_visibility="collapsed",
+                )
+                if api_key_input and api_key_input.strip():
+                    st.session_state.groq_api_key = api_key_input.strip()
+                    st.session_state.user_api_key_input = api_key_input.strip()
+                if get_groq_api_key_from_state():
+                    st.caption("✓ API key configured for this session.")
+                else:
+                    st.caption("Add a Groq API key to enable document questions.")
+        with right:
+            st.markdown("**Retrieval quality**")
+            top_k = st.slider(
+                "Relevant text passages",
+                min_value=MIN_TOP_K,
+                max_value=MAX_TOP_K,
+                value=int(st.session_state.get("top_k", DEFAULT_TOP_K)),
+                help="Number of relevant PDF passages provided to the AI for each question.",
+                key="main_page_top_k",
+            )
+            st.session_state.top_k = top_k
+            st.caption(f"Model: `{get_groq_model()}`")
+
+
+def render_upload_panel() -> Any:
+    """Render the PDF uploader inside the main workspace, never in a sidebar."""
     uploaded_file = None
-    with st.container(border=True):
-        st.markdown("<div class='sidebar-section-title'>Document</div>", unsafe_allow_html=True)
-        uploaded_file = st.file_uploader(
-            "Upload a PDF",
-            type=["pdf"],
-            accept_multiple_files=False,
-            help="Upload a .pdf file (max 25 MB).",
-            key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
-        )
-        status = st.session_state.get("doc_status", "Waiting for document")
-        st.markdown(
-            f"<div style='margin-top:0.5rem'>{_status_pill_html(status)}</div>",
-            unsafe_allow_html=True,
-        )
-        if st.session_state.get("doc_ready"):
+    if not st.session_state.get("doc_ready"):
+        with st.container(border=True):
+            st.markdown('<div class="upload-heading">Start with a PDF</div>', unsafe_allow_html=True)
             st.markdown(
-                f"<div class='sidebar-doc-meta'>{html.escape(str(st.session_state.get('doc_name')))} | "
-                f"{st.session_state.get('doc_pages')} pages | "
-                f"{st.session_state.get('doc_chunks')} chunks</div>",
+                '<div class="upload-subheading">Drop your document here or browse your files · PDF up to 25 MB</div>',
                 unsafe_allow_html=True,
             )
+            uploaded_file = st.file_uploader(
+                "Choose a PDF document",
+                type=["pdf"],
+                accept_multiple_files=False,
+                help=f"Upload one PDF file, up to {MAX_FILE_SIZE_MB} MB.",
+                key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
+                label_visibility="collapsed",
+            )
+        return uploaded_file
 
-    # --- API configuration card ---
-    with st.container(border=True):
-        st.markdown("<div class='sidebar-section-title'>API Configuration</div>", unsafe_allow_html=True)
-        api_key = None
-        key_source = None
-        # Option 1: Streamlit secrets
-        try:
-            secret = st.secrets.get("GROQ_API_KEY")
-            if secret and str(secret).strip():
-                api_key = str(secret).strip()
-                key_source = "Streamlit secrets"
-                st.session_state.groq_api_key = api_key
-        except Exception:
-            pass
-        # Option 2: sidebar input (only used when no secret is configured)
-        if api_key is None:
-            api_key = get_groq_api_key_from_state()
-            if api_key:
-                key_source = "sidebar input"
-        if api_key is None:
-            api_key_input = st.text_input("Groq API key", type="password", placeholder="gsk_...")
-            if api_key_input and api_key_input.strip():
-                st.session_state.groq_api_key = api_key_input.strip()
-                st.session_state.user_api_key_input = api_key_input.strip()
-                api_key = st.session_state.groq_api_key
-                key_source = "sidebar input"
-        if api_key is None:
-            st.markdown("<span class='status-pill status-waiting'>Key not configured</span>", unsafe_allow_html=True)
-        else:
-            st.markdown("<span class='status-pill status-ready'>Key configured</span>", unsafe_allow_html=True)
-            st.markdown(f"<div class='sidebar-doc-meta'>Source: {key_source}</div>", unsafe_allow_html=True)
-        model_name = get_groq_model()
-        st.markdown(f"<div class='sidebar-doc-meta'>Model: {html.escape(model_name)}</div>", unsafe_allow_html=True)
-
-    # --- Retrieval settings card ---
-    with st.container(border=True):
-        st.markdown("<div class='sidebar-section-title'>Retrieval</div>", unsafe_allow_html=True)
-        top_k = st.slider(
-            "Relevant chunks",
-            min_value=MIN_TOP_K,
-            max_value=MAX_TOP_K,
-            value=DEFAULT_TOP_K,
-            help="How many document chunks are considered for each question.",
+    # Once a document is loaded, keep replacing it available without dominating the chat.
+    with st.expander("＋  Upload a different PDF", expanded=False):
+        uploaded_file = st.file_uploader(
+            "Replace current PDF",
+            type=["pdf"],
+            accept_multiple_files=False,
+            help=f"Upload one PDF file, up to {MAX_FILE_SIZE_MB} MB. A new upload starts a fresh conversation.",
+            key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
         )
-        st.session_state.top_k = top_k
-
-    # --- Actions card ---
-    with st.container(border=True):
-        st.markdown("<div class='sidebar-section-title'>Actions</div>", unsafe_allow_html=True)
-        col1, col2 = st.columns(2)
-        with col1:
-            st.button(
-                "Remove document",
-                use_container_width=True,
-                key="remove_document_btn",
-                on_click=reset_document_state,
-                kwargs={"clear_chat": True},
-            )
-        with col2:
-            st.button(
-                "Clear chat",
-                use_container_width=True,
-                key="clear_chat_btn",
-                on_click=clear_chat_history,
-            )
-
     return uploaded_file
 
 
 def render_welcome() -> None:
-    """Welcome screen shown when no document is uploaded."""
+    """Show concise product capabilities beneath the upload surface."""
     st.markdown(
         f"""
-        <div class="section-label">Get started</div>
-        <div class="section-title">Upload a PDF to begin</div>
-        <div class="section-desc">Use the Document panel in the sidebar to add a PDF. DocuAI reads it page by page, builds a searchable index, and answers using only your document.</div>
         <div class="feature-grid">
             <div class="feature-card">
-                <div class="feature-icon">{_ICON_UPLOAD}</div>
-                <div class="feature-title">Upload your PDF</div>
-                <div class="feature-desc">Text-based PDFs up to 25 MB. Scanned files are processed with OCR when available.</div>
+                <div class="feature-icon">{_ICON_FILE}</div>
+                <div class="feature-title">Understand long documents</div>
+                <div class="feature-desc">Summarize reports, extract key details, and make dense PDFs easier to work with.</div>
             </div>
             <div class="feature-card">
                 <div class="feature-icon">{_ICON_CHAT}</div>
-                <div class="feature-title">Ask in plain language</div>
-                <div class="feature-desc">Ask follow-up questions naturally and get concise, structured answers.</div>
+                <div class="feature-title">Ask follow-up questions</div>
+                <div class="feature-desc">Use natural language to explore a document and keep the conversation flowing.</div>
             </div>
             <div class="feature-card">
                 <div class="feature-icon">{_ICON_CITE}</div>
-                <div class="feature-title">Cited answers</div>
-                <div class="feature-desc">Every answer references the exact source pages, with excerpts you can inspect.</div>
+                <div class="feature-title">Verify every answer</div>
+                <div class="feature-desc">See cited page numbers and inspect the passages used to generate each response.</div>
             </div>
+        </div>
+        <div class="small-note" style="text-align:center;margin:.2rem 0 1rem;">
+            Your PDF is used as the source of truth. If the answer is not in the document, DocuAI will say so.
         </div>
         """,
         unsafe_allow_html=True,
@@ -1432,64 +1232,74 @@ def render_welcome() -> None:
 
 
 def render_suggested_questions() -> None:
-    """Display clickable suggested example questions."""
-    st.markdown(
-        "<div class='section-label' style='margin-top:0.25rem'>Suggestions</div>"
-        "<div class='section-title' style='font-size:1.05rem'>Try asking</div>",
-        unsafe_allow_html=True,
-    )
-    cols = st.columns(3)
-    for i, question in enumerate(SUGGESTED_QUESTIONS):
-        with cols[i % 3]:
+    """Offer useful one-click prompts when a document has just been added."""
+    st.markdown('<div class="chat-section-title">A good place to start</div>', unsafe_allow_html=True)
+    prompts = [
+        "Give me a concise summary",
+        "What are the key findings?",
+        "List important dates and figures",
+        "Explain the main concepts",
+    ]
+    cols = st.columns(2)
+    for i, question in enumerate(prompts):
+        with cols[i % 2]:
             if st.button(question, use_container_width=True, key=f"suggested_question_{i}"):
                 submit_question(question)
 
 
 def render_chat() -> None:
-    """Render chat messages and the chat input."""
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-            if msg["role"] == "assistant" and msg.get("sources"):
-                display_sources(msg["sources"])
+    """Render the conversation and a persistent, chat-style composer."""
+    if st.session_state.messages:
+        st.markdown('<div class="chat-section-title">Conversation</div>', unsafe_allow_html=True)
+        for msg in st.session_state.messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+                if msg["role"] == "assistant" and msg.get("sources"):
+                    display_sources(msg["sources"])
 
-    if st.session_state.get("doc_ready"):
-        question = st.chat_input("Ask a question about your document...", key="chat_input")
-        if question is not None and question.strip():
-            submit_question(question)
-    else:
-        st.caption("Upload a PDF to start asking questions.")
+    placeholder = (
+        "Ask a question about your PDF…" if st.session_state.get("doc_ready")
+        else "Upload a PDF, then ask anything about it…"
+    )
+    question = st.chat_input(placeholder, key="chat_input")
+    if question is not None and question.strip():
+        submit_question(question)
+        st.rerun()
 
 
 def main() -> None:
     configure_page()
     initialize_session_state()
 
-    # Sidebar: upload, API config, document status, settings
-    with st.sidebar:
-        uploaded_file = render_sidebar()
+    render_header()
+    render_intro()
+    render_settings()
 
-    # Process any newly uploaded file (outside the sidebar container so
-    # progress indicators and errors appear in the main area).
+    uploaded_file = render_upload_panel()
     if uploaded_file is not None:
         handle_upload(uploaded_file)
 
-    # Main header
-    render_header()
-
-    # Show a clear error card if the last processing attempt failed
     if st.session_state.get("doc_error"):
         st.error(st.session_state["doc_error"])
 
-    # Workspace
-    if not st.session_state.get("doc_ready", False):
-        render_welcome()
-    else:
+    if st.session_state.get("doc_ready", False):
         render_doc_overview()
+        action_cols = st.columns([1, 1, 5])
+        with action_cols[0]:
+            st.button("＋ New chat", key="main_clear_chat", on_click=clear_chat_history, use_container_width=True)
+        with action_cols[1]:
+            st.button(
+                "Remove PDF",
+                key="main_remove_document",
+                on_click=reset_document_state,
+                kwargs={"clear_chat": True},
+                use_container_width=True,
+            )
         if not st.session_state.messages:
             render_suggested_questions()
+    else:
+        render_welcome()
 
-    # Chat interface (messages + input)
     render_chat()
 
 
