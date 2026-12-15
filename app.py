@@ -83,7 +83,7 @@ def configure_page() -> None:
             color: #1e293b;
         }
         .stApp {
-            background-color: #f6f7fb;
+            background-color: #f6f7fb !important;
         }
         .block-container {
             padding-top: 1.5rem;
@@ -293,37 +293,44 @@ def configure_page() -> None:
 
         /* ---------- Sidebar tweaks ---------- */
         section[data-testid="stSidebar"] {
-            background-color: #fbfcfe;
+            background-color: #fbfcfe !important;
             border-right: 1px solid #e8ecf3;
         }
         section[data-testid="stSidebar"] .block-container {
             padding-top: 1.2rem;
         }
-        section[data-testid="stSidebar"] p,
-        section[data-testid="stSidebar"] label,
-        section[data-testid="stSidebar"] small,
-        section[data-testid="stSidebar"] li,
-        section[data-testid="stSidebar"] span:not(.status-pill) {
+        section[data-testid="stSidebar"],
+        section[data-testid="stSidebar"] * {
             color: #1e293b;
         }
-        .sidebar-section-title {
-            color: #6366f1 !important;
+        section[data-testid="stSidebar"] .brand-mark {
+            color: #ffffff !important;
         }
+        section[data-testid="stSidebar"] .status-pill.status-ready { color: #065f46 !important; }
+        section[data-testid="stSidebar"] .status-pill.status-waiting { color: #854d0e !important; }
+        section[data-testid="stSidebar"] .status-pill.status-error { color: #991b1b !important; }
+        section[data-testid="stSidebar"] .status-pill.status-processing { color: #1e40af !important; }
+        section[data-testid="stSidebar"] .sidebar-section-title { color: #4f46e5 !important; }
         .sidebar-section-title {
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #6366f1;
-            margin: 0.5rem 0 0.25rem 0;
+            letter-spacing: 0.09em;
+            color: #4f46e5 !important;
+            margin: 0 0 0.5rem 0;
         }
 
         /* ---------- Buttons ---------- */
+        .stApp p, .stApp li, .stApp label, .stApp small {
+            color: #1e293b;
+        }
         .stButton > button {
             border-radius: 8px;
             font-weight: 500;
             font-size: 0.85rem;
             border: 1px solid #d1d5db;
+            color: #1e293b;
+            background: #ffffff;
             transition: all 0.15s ease;
         }
         .stButton > button:hover {
@@ -367,9 +374,75 @@ def configure_page() -> None:
             background: #ffffff;
         }
 
-        /* Hide default streamlit footer */
+        /* Hide Streamlit chrome (header, toolbar, share, star, GitHub, deploy) */
         footer {visibility: hidden;}
         #MainMenu {visibility: hidden;}
+        header[data-testid="stHeader"] { display: none; }
+        [data-testid="stToolbar"] { display: none; }
+        [data-testid="stDecoration"] { display: none; }
+        [data-testid="stStatusWidget"] { display: none; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.1rem 0 0.85rem 0;
+        }
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+        .brand-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.1;
+        }
+        .brand-tag {
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            margin-top: 0.1rem;
+        }
+        section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
+            background: #ffffff;
+            border: 1px solid #e8ecf3;
+            border-radius: 14px;
+            padding: 0.9rem 1rem 1rem 1rem;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            margin-bottom: 0.75rem;
+        }
+        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+            border: 1.5px dashed #c7d2fe;
+            border-radius: 10px;
+            background: #f8f9ff;
+            padding: 0.65rem;
+        }
+        section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"]:hover {
+            border-color: #6366f1;
+            background: #f5f6ff;
+        }
+        .sidebar-doc-meta {
+            font-size: 0.72rem;
+            color: #64748b;
+            margin-top: 0.4rem;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        section[data-testid="stSidebar"] .stButton > button {
+            width: 100%;
+        }
 
         /* Responsive adjustments */
         @media (max-width: 768px) {
@@ -1134,79 +1207,117 @@ def render_header() -> None:
     )
 
 
+def _status_pill_html(status: str) -> str:
+    """Return a styled status pill for the given processing status."""
+    if status == "Document ready":
+        return "<span class='status-pill status-ready'>Document ready</span>"
+    if status == "Processing failed":
+        return "<span class='status-pill status-error'>Processing failed</span>"
+    if status in {
+        "Extracting PDF text",
+        "Splitting document into chunks",
+        "Generating embeddings",
+        "Building search index",
+    }:
+        return "<span class='status-pill status-processing'>Processing</span>"
+    return "<span class='status-pill status-waiting'>Waiting for document</span>"
+
+
 def render_sidebar() -> Any:
     """Render the sidebar: upload, API config, document status, settings.
 
     Returns the currently uploaded file (if any) so the caller can
     process it outside the sidebar container.
     """
-    st.markdown("<div class='sidebar-section-title'>Document Upload</div>")
-    uploaded_file = st.file_uploader(
-        "Upload a PDF file",
-        type=["pdf"],
-        accept_multiple_files=False,
-        help="Upload a .pdf file (max 25 MB).",
+    st.markdown(
+        """
+        <div class="sidebar-brand">
+            <div class="brand-mark">D</div>
+            <div>
+                <div class="brand-name">DocuAI</div>
+                <div class="brand-tag">Document Intelligence</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.markdown("<div class='sidebar-section-title'>API Configuration</div>")
-    api_key = None
-    key_source = None
-    # Option 1: Streamlit secrets
-    try:
-        secret = st.secrets.get("GROQ_API_KEY")
-        if secret and str(secret).strip():
-            api_key = str(secret).strip()
-            key_source = "Streamlit secrets"
-            st.session_state.groq_api_key = api_key
-    except Exception:
-        pass
-    # Option 2: sidebar input (only used when no secret is configured)
-    if api_key is None:
-        api_key = get_groq_api_key_from_state()
-    if api_key is None:
-        api_key_input = st.text_input("Groq API key", type="password", placeholder="gsk_...")
-        if api_key_input and api_key_input.strip():
-            st.session_state.groq_api_key = api_key_input.strip()
-            st.session_state.user_api_key_input = api_key_input.strip()
-            api_key = st.session_state.groq_api_key
-            key_source = "entered in sidebar"
-    if api_key is None:
-        st.markdown("API key not configured. Add a Groq API key to enable AI answers.")
-    else:
-        st.markdown(f"API key configured ({key_source}).")
+    # --- Document card ---
+    uploaded_file = None
+    with st.container(border=True):
+        st.markdown("<div class='sidebar-section-title'>Document</div>", unsafe_allow_html=True)
+        uploaded_file = st.file_uploader(
+            "Upload a PDF",
+            type=["pdf"],
+            accept_multiple_files=False,
+            help="Upload a .pdf file (max 25 MB).",
+        )
+        status = st.session_state.get("doc_status", "Waiting for document")
+        st.markdown(_status_pill_html(status), unsafe_allow_html=True)
+        if st.session_state.get("doc_ready"):
+            st.markdown(
+                f"<div class='sidebar-doc-meta'>{st.session_state.get('doc_name')} | "
+                f"{st.session_state.get('doc_pages')} pages | "
+                f"{st.session_state.get('doc_chunks')} chunks</div>",
+                unsafe_allow_html=True,
+            )
 
-    model_name = get_groq_model()
-    st.caption(f"Groq model: {model_name}")
+    # --- API configuration card ---
+    with st.container(border=True):
+        st.markdown("<div class='sidebar-section-title'>API Configuration</div>", unsafe_allow_html=True)
+        api_key = None
+        key_source = None
+        # Option 1: Streamlit secrets
+        try:
+            secret = st.secrets.get("GROQ_API_KEY")
+            if secret and str(secret).strip():
+                api_key = str(secret).strip()
+                key_source = "Streamlit secrets"
+                st.session_state.groq_api_key = api_key
+        except Exception:
+            pass
+        # Option 2: sidebar input (only used when no secret is configured)
+        if api_key is None:
+            api_key = get_groq_api_key_from_state()
+            if api_key:
+                key_source = "sidebar input"
+        if api_key is None:
+            api_key_input = st.text_input("Groq API key", type="password", placeholder="gsk_...")
+            if api_key_input and api_key_input.strip():
+                st.session_state.groq_api_key = api_key_input.strip()
+                st.session_state.user_api_key_input = api_key_input.strip()
+                api_key = st.session_state.groq_api_key
+                key_source = "sidebar input"
+        if api_key is None:
+            st.markdown("<span class='status-pill status-waiting'>Key not configured</span>", unsafe_allow_html=True)
+        else:
+            st.markdown("<span class='status-pill status-ready'>Key configured</span>", unsafe_allow_html=True)
+            st.markdown(f"<div class='sidebar-doc-meta'>Source: {key_source}</div>", unsafe_allow_html=True)
+        model_name = get_groq_model()
+        st.markdown(f"<div class='sidebar-doc-meta'>Model: {model_name}</div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='sidebar-section-title'>Retrieval Settings</div>")
-    top_k = st.slider(
-        "Number of chunks to retrieve",
-        min_value=MIN_TOP_K,
-        max_value=MAX_TOP_K,
-        value=DEFAULT_TOP_K,
-        help="How many document chunks are considered for each question.",
-    )
-    st.session_state.top_k = top_k
+    # --- Retrieval settings card ---
+    with st.container(border=True):
+        st.markdown("<div class='sidebar-section-title'>Retrieval</div>", unsafe_allow_html=True)
+        top_k = st.slider(
+            "Relevant chunks",
+            min_value=MIN_TOP_K,
+            max_value=MAX_TOP_K,
+            value=DEFAULT_TOP_K,
+            help="How many document chunks are considered for each question.",
+        )
+        st.session_state.top_k = top_k
 
-    st.markdown("<div class='sidebar-section-title'>Document Status</div>")
-    status = st.session_state.get("doc_status", "Waiting for document")
-    if status == "Document ready":
-        st.markdown("<span class='status-pill status-ready'>Document ready</span>")
-    elif status == "Processing failed":
-        st.markdown("<span class='status-pill status-error'>Processing failed</span>")
-    elif status.startswith("Extracting") or status.startswith("Splitting") or status.startswith("Generating") or status.startswith("Building"):
-        st.markdown("<span class='status-pill status-processing'>In progress</span>")
-    else:
-        st.markdown(f"**Status:** {status}")
-
-    st.markdown("<div class='sidebar-section-title'>Actions</div>")
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("Remove document"):
-            reset_document_state(clear_chat=True)
-    with col2:
-        if st.button("Clear chat history"):
-            clear_chat_history()
+    # --- Actions card ---
+    with st.container(border=True):
+        st.markdown("<div class='sidebar-section-title'>Actions</div>", unsafe_allow_html=True)
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Remove document", use_container_width=True):
+                reset_document_state(clear_chat=True)
+        with col2:
+            if st.button("Clear chat", use_container_width=True):
+                clear_chat_history()
 
     return uploaded_file
 
