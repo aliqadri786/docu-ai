@@ -11,7 +11,10 @@ import re
 from typing import Any
 
 import faiss
-import fitz  # PyMuPDF
+try:
+    import pymupdf as fitz  # PyMuPDF (newer versions expose the `pymupdf` module)
+except ImportError:
+    import fitz  # PyMuPDF (older versions expose the `fitz` module)
 import numpy as np
 import streamlit as st
 from groq import Groq
@@ -33,7 +36,7 @@ APP_NAME = "PDF Intelligence"
 APP_SUBTITLE = "Your documents. Your answers. Powered by AI."
 APP_DESCRIPTION = (
     "Upload a PDF and ask questions. Answers are grounded in your document "
-    "with page citations — no guesswork."
+    "with page citations. No guesswork."
 )
 
 DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -64,7 +67,7 @@ def configure_page() -> None:
     """Configure Streamlit page settings and inject custom CSS."""
     st.set_page_config(
         page_title=APP_NAME,
-        page_icon="📄",
+        page_icon=None,
         layout="wide",
         initial_sidebar_state="expanded",
     )
@@ -395,6 +398,7 @@ def initialize_session_state() -> None:
         "faiss_index": None,
         "index_chunks": None,
         "user_api_key_input": "",
+        "attempted_hashes": [],
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -417,6 +421,7 @@ def reset_document_state(clear_chat: bool = True) -> None:
     st.session_state.file_uploader_key += 1
     st.session_state.faiss_index = None
     st.session_state.index_chunks = None
+    st.session_state.attempted_hashes = []
     if clear_chat:
         st.session_state.messages = []
 
@@ -991,6 +996,12 @@ def handle_upload(uploaded_file: Any) -> None:
     if st.session_state.get("doc_hash") == file_hash:
         return
 
+    # Avoid reprocessing the same (possibly invalid) file on every rerun
+    attempted = st.session_state.setdefault("attempted_hashes", [])
+    if file_hash in attempted:
+        return
+    attempted.append(file_hash)
+
     # Validate that the file is a real, readable PDF before processing
     process_uploaded_file(file_bytes, filename)
 
@@ -1091,8 +1102,8 @@ def display_status_card() -> None:
         st.markdown(f"<div class='metric-row'>{metric_html}</div>")
 
     st.caption(
-        f"Document: {st.session_state.get('doc_name') or '—'} · File hash: "
-        f"{st.session_state.get('doc_hash') or '—'}"
+        f"Document: {st.session_state.get('doc_name') or 'N/A'} | File hash: "
+        f"{st.session_state.get('doc_hash') or 'N/A'}"
     )
 
 
@@ -1114,8 +1125,12 @@ def render_header() -> None:
     )
 
 
-def render_sidebar() -> None:
-    """Render the sidebar: upload, API config, document status, settings."""
+def render_sidebar() -> Any:
+    """Render the sidebar: upload, API config, document status, settings.
+
+    Returns the currently uploaded file (if any) so the caller can
+    process it outside the sidebar container.
+    """
     st.markdown("### Document Upload")
     uploaded_file = st.file_uploader(
         "Upload a PDF file",
@@ -1123,32 +1138,33 @@ def render_sidebar() -> None:
         accept_multiple_files=False,
         help="Upload a .pdf file (max 25 MB).",
     )
-    if uploaded_file is not None:
-        handle_upload(uploaded_file)
 
     st.markdown("### API Configuration")
-    api_key = get_groq_api_key_from_state()
+    api_key = None
     key_source = None
+    # Option 1: Streamlit secrets
     try:
         secret = st.secrets.get("GROQ_API_KEY")
         if secret and str(secret).strip():
+            api_key = str(secret).strip()
             key_source = "Streamlit secrets"
-            if not api_key:
-                st.session_state.groq_api_key = str(secret).strip()
-                api_key = st.session_state.groq_api_key
+            st.session_state.groq_api_key = api_key
     except Exception:
         pass
-
+    # Option 2: sidebar input (only used when no secret is configured)
+    if api_key is None:
+        api_key = get_groq_api_key_from_state()
     if api_key is None:
         api_key_input = st.text_input("Groq API key", type="password", placeholder="gsk_...")
         if api_key_input and api_key_input.strip():
             st.session_state.groq_api_key = api_key_input.strip()
             st.session_state.user_api_key_input = api_key_input.strip()
             api_key = st.session_state.groq_api_key
+            key_source = "entered in sidebar"
     if api_key is None:
         st.markdown("API key not configured. Add a Groq API key to enable AI answers.")
     else:
-        st.markdown(f"API key configured ({key_source or 'entered in sidebar'}).")
+        st.markdown(f"API key configured ({key_source}).")
 
     model_name = get_groq_model()
     st.caption(f"Groq model: {model_name}")
@@ -1175,6 +1191,8 @@ def render_sidebar() -> None:
     with col2:
         if st.button("Clear chat history"):
             clear_chat_history()
+
+    return uploaded_file
 
 
 def render_welcome() -> None:
@@ -1227,7 +1245,12 @@ def main() -> None:
 
     # Sidebar: upload, API config, document status, settings
     with st.sidebar:
-        render_sidebar()
+        uploaded_file = render_sidebar()
+
+    # Process any newly uploaded file (outside the sidebar container
+    # so progress indicators and errors appear in the main area).
+    if uploaded_file is not None:
+        handle_upload(uploaded_file)
 
     # Main header
     render_header()
