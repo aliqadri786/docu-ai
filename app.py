@@ -94,7 +94,7 @@ def configure_page() -> None:
             --accent-dark: #5047c8;
             --accent-soft: #f0efff;
         }
-        html, body, [class*="css"], .stApp, .stApp * {
+        html, body, [class*="css"], .stApp {
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
         .stApp {
@@ -105,7 +105,7 @@ def configure_page() -> None:
                 #f7f8fc !important;
         }
         .block-container {
-            max-width: 1080px !important;
+            max-width: 1120px !important;
             padding: 1.15rem 1.5rem 8rem 1.5rem !important;
         }
         header[data-testid="stHeader"], [data-testid="stToolbar"],
@@ -253,6 +253,94 @@ def configure_page() -> None:
         .stAlert { border-radius:13px !important; }
         .small-note { color:#8993a6 !important; font-size:.73rem; line-height:1.55; }
         .chat-section-title { color:#202a40 !important; font:800 1.03rem 'Manrope',sans-serif; margin:1.2rem 0 .65rem; }
+
+        /* Premium light UI: explicit styling for native Streamlit widgets */
+        :root, .stApp, [data-testid="stAppViewContainer"] {
+            color-scheme: light !important;
+            --primary-color: #6258dc;
+            --background-color: #f7f8fc;
+            --secondary-background-color: #ffffff;
+            --text-color: #1d2740;
+        }
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"],
+        [data-testid="stMainBlockContainer"] {
+            background: transparent !important;
+        }
+        .stApp p, .stApp label, .stApp [data-testid="stMarkdownContainer"],
+        .stApp [data-testid="stCaptionContainer"] {
+            color: #34415a;
+        }
+        /* Never override Streamlit's icon font / ligature rendering. */
+        [data-testid="stExpander"] summary,
+        [data-testid="stFileUploader"] button,
+        [data-testid="stChatInput"] button {
+            font-family: inherit;
+        }
+        [data-testid="stTextInput"] input,
+        [data-testid="stTextArea"] textarea,
+        [data-testid="stNumberInput"] input,
+        [data-testid="stChatInput"] textarea {
+            background: #fff !important;
+            color: #202a40 !important;
+            border: 1px solid #e1e5ef !important;
+            border-radius: 12px !important;
+            box-shadow: none !important;
+        }
+        [data-testid="stTextInput"] input:focus,
+        [data-testid="stChatInput"] textarea:focus {
+            border-color: #8b83eb !important;
+            box-shadow: 0 0 0 3px rgba(98,88,220,.10) !important;
+        }
+        [data-testid="stFileUploaderDropzone"] {
+            background: #fbfbff !important;
+            border: 1.5px dashed #bfc0ee !important;
+            border-radius: 16px !important;
+        }
+        [data-testid="stFileUploaderDropzone"] * {
+            color: #59647c !important;
+        }
+        [data-testid="stExpander"] {
+            background: #fff !important;
+            border: 1px solid #e7eaf2 !important;
+            border-radius: 14px !important;
+        }
+        [data-testid="stExpander"] details,
+        [data-testid="stExpander"] summary {
+            background: #fff !important;
+            color: #34415a !important;
+        }
+        [data-testid="stChatMessage"] {
+            align-items: flex-start !important;
+            gap: .7rem !important;
+        }
+        [data-testid="stChatMessageAvatarUser"],
+        [data-testid="stChatMessageAvatarAssistant"] {
+            min-width: 2.2rem !important;
+        }
+        [data-testid="stChatMessageContent"] {
+            max-width: 100% !important;
+        }
+        [data-testid="stBottom"] {
+            background: linear-gradient(180deg, rgba(247,248,252,0), #f7f8fc 35%) !important;
+        }
+        [data-testid="stChatInput"] {
+            background: #fff !important;
+            border: 1px solid #dfe3ee !important;
+            border-radius: 16px !important;
+            box-shadow: 0 10px 32px rgba(31,42,70,.10) !important;
+        }
+        .topbar { margin-bottom: 2.1rem; }
+        .hero-wrap { margin-bottom: 1.55rem; }
+        .hero-title { font-size: clamp(2.3rem, 4.7vw, 3.35rem); }
+        .doc-card { margin-top: 1.25rem; }
+        .chat-section-title { margin-top: 1.7rem; }
+        .stButton > button { min-height: 2.7rem !important; }
+        .stButton > button:focus { box-shadow: 0 0 0 3px rgba(98,88,220,.13) !important; }
+        .stSlider [data-baseweb="slider"] div[role="slider"] {
+            background: #6258dc !important;
+            border-color: #6258dc !important;
+        }
+
 
         @media (max-width: 760px) {
             .block-container { padding:1rem .8rem 7rem .8rem !important; }
@@ -1093,7 +1181,7 @@ def render_intro() -> None:
     """Show a focused chat-style landing hero."""
     if st.session_state.get("doc_ready"):
         title = 'Your document is ready.<br><span>Let’s explore it.</span>'
-        copy = "Ask naturally. DocuAI will find relevant passages and answer with page-level references from your PDF."
+        copy = "Ask in plain language. Get clear, reliable answers with page-level references from your document."
         eyebrow = "YOUR DOCUMENT WORKSPACE"
     else:
         title = 'Make every PDF<br><span>easy to understand.</span>'
@@ -1130,74 +1218,76 @@ def _load_secret_api_key() -> str | None:
 
 
 def render_settings() -> None:
-    """Keep API configuration and retrieval controls accessible on the page."""
+    """Render a compact, integrated connection and retrieval settings card."""
     secret_key = _load_secret_api_key()
     configured_key = secret_key or get_groq_api_key_from_state()
 
-    with st.expander("⚙️  API connection & answer settings", expanded=not bool(configured_key)):
-        left, right = st.columns([1.5, 1])
+    with st.container(border=True):
+        st.markdown(
+            "<div class='section-label'>Workspace settings</div>"
+            "<div class='section-title' style='font-size:1.05rem'>AI connection & answer quality</div>"
+            "<div class='section-desc'>Connect your Groq account and tune how much document context is used.</div>",
+            unsafe_allow_html=True,
+        )
+        left, right = st.columns([1.55, 1], gap="large")
         with left:
             st.markdown("**Groq API key**")
             if secret_key:
-                st.success("API key securely loaded from Streamlit Secrets.")
+                st.success("Securely connected through Streamlit Secrets.")
             else:
                 api_key_input = st.text_input(
-                    "Enter your Groq API key",
+                    "Groq API key",
                     type="password",
-                    placeholder="gsk_••••••••••••••••",
-                    help="Your key is kept in this Streamlit session. For deployment, use Streamlit Secrets.",
+                    placeholder="Paste your Groq API key",
+                    help="Your key is kept in this Streamlit session. For deployment, configure GROQ_API_KEY in Streamlit Secrets.",
                     key="main_page_groq_api_key",
-                    label_visibility="collapsed",
                 )
                 if api_key_input and api_key_input.strip():
                     st.session_state.groq_api_key = api_key_input.strip()
                     st.session_state.user_api_key_input = api_key_input.strip()
-                if get_groq_api_key_from_state():
-                    st.caption("✓ API key configured for this session.")
+                if configured_key:
+                    st.caption("Connection configured for this session.")
                 else:
-                    st.caption("Add a Groq API key to enable document questions.")
+                    st.caption("Your key is never displayed or written to application logs.")
         with right:
-            st.markdown("**Retrieval quality**")
+            st.markdown("**Retrieval depth**")
             top_k = st.slider(
-                "Relevant text passages",
+                "Relevant passages",
                 min_value=MIN_TOP_K,
                 max_value=MAX_TOP_K,
                 value=int(st.session_state.get("top_k", DEFAULT_TOP_K)),
-                help="Number of relevant PDF passages provided to the AI for each question.",
+                help="Number of relevant PDF passages supplied to the AI for each answer.",
                 key="main_page_top_k",
             )
             st.session_state.top_k = top_k
-            st.caption(f"Model: `{get_groq_model()}`")
+            st.caption(f"Model · {get_groq_model()}")
 
 
 def render_upload_panel() -> Any:
-    """Render the PDF uploader inside the main workspace, never in a sidebar."""
+    """Render a prominent PDF upload surface in the main workspace."""
     uploaded_file = None
-    if not st.session_state.get("doc_ready"):
-        with st.container(border=True):
-            st.markdown('<div class="upload-heading">Start with a PDF</div>', unsafe_allow_html=True)
+    with st.container(border=True):
+        if st.session_state.get("doc_ready"):
             st.markdown(
-                '<div class="upload-subheading">Drop your document here or browse your files · PDF up to 25 MB</div>',
+                "<div class='section-label'>Your library</div>"
+                "<div class='upload-heading'>Add another document</div>"
+                "<div class='upload-subheading'>Upload a new PDF to start a fresh document workspace.</div>",
                 unsafe_allow_html=True,
             )
-            uploaded_file = st.file_uploader(
-                "Choose a PDF document",
-                type=["pdf"],
-                accept_multiple_files=False,
-                help=f"Upload one PDF file, up to {MAX_FILE_SIZE_MB} MB.",
-                key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
-                label_visibility="collapsed",
+        else:
+            st.markdown(
+                "<div class='section-label'>Get started</div>"
+                "<div class='upload-heading'>Bring your document into the conversation</div>"
+                "<div class='upload-subheading'>Drop a PDF here or browse your device. Up to 25 MB per document.</div>",
+                unsafe_allow_html=True,
             )
-        return uploaded_file
-
-    # Once a document is loaded, keep replacing it available without dominating the chat.
-    with st.expander("＋  Upload a different PDF", expanded=False):
         uploaded_file = st.file_uploader(
-            "Replace current PDF",
+            "Choose a PDF document",
             type=["pdf"],
             accept_multiple_files=False,
-            help=f"Upload one PDF file, up to {MAX_FILE_SIZE_MB} MB. A new upload starts a fresh conversation.",
+            help=f"Upload one PDF file, up to {MAX_FILE_SIZE_MB} MB.",
             key=f"pdf_uploader_{st.session_state.get('file_uploader_key', 0)}",
+            label_visibility="collapsed",
         )
     return uploaded_file
 
@@ -1252,7 +1342,7 @@ def render_chat() -> None:
     if st.session_state.messages:
         st.markdown('<div class="chat-section-title">Conversation</div>', unsafe_allow_html=True)
         for msg in st.session_state.messages:
-            with st.chat_message(msg["role"]):
+            with st.chat_message(msg["role"], avatar=("🧑" if msg["role"] == "user" else "✦")):
                 st.markdown(msg["content"])
                 if msg["role"] == "assistant" and msg.get("sources"):
                     display_sources(msg["sources"])
