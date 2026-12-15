@@ -1,5 +1,5 @@
 """
-PDF Intelligence - AI-Powered PDF Chat Application (RAG)
+DocuAI - AI-Powered PDF Chat Application (RAG)
 A production-oriented Streamlit app that answers questions grounded in uploaded PDF content.
 """
 
@@ -32,7 +32,7 @@ logger = logging.getLogger("pdf_intelligence")
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-APP_NAME = "PDF Intelligence"
+APP_NAME = "DocuAI"
 APP_SUBTITLE = "Your documents. Your answers. Powered by AI."
 APP_DESCRIPTION = (
     "Upload a PDF and ask questions. Answers are grounded in your document "
@@ -360,6 +360,45 @@ def configure_page() -> None:
         /* Hide default streamlit footer */
         footer {visibility: hidden;}
         #MainMenu {visibility: hidden;}
+
+        /* ---------- Sidebar polish ---------- */
+        .sidebar-section-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #6366f1;
+            margin: 1rem 0 0.5rem 0;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .status-ready {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .status-waiting {
+            background: #fefce8;
+            color: #854d0e;
+            border: 1px solid #fde68a;
+        }
+        .status-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .status-processing {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
 
         /* Responsive adjustments */
         @media (max-width: 768px) {
@@ -1115,8 +1154,8 @@ def render_header() -> None:
     st.markdown(
         """
         <div class="app-header">
-            <span class="header-badge">PDF Intelligence</span>
-            <h1>PDF Intelligence</h1>
+            <span class="header-badge">DocuAI</span>
+            <h1>DocuAI</h1>
             <div class="subtitle">Your documents. Your answers. Powered by AI.</div>
             <div class="description">Upload a PDF and ask questions. Answers are grounded in your document's content, with page citations.</div>
         </div>
@@ -1131,7 +1170,7 @@ def render_sidebar() -> Any:
     Returns the currently uploaded file (if any) so the caller can
     process it outside the sidebar container.
     """
-    st.markdown("### Document Upload")
+    st.markdown("<div class='sidebar-section-title'>Document Upload</div>")
     uploaded_file = st.file_uploader(
         "Upload a PDF file",
         type=["pdf"],
@@ -1139,7 +1178,7 @@ def render_sidebar() -> Any:
         help="Upload a .pdf file (max 25 MB).",
     )
 
-    st.markdown("### API Configuration")
+    st.markdown("<div class='sidebar-section-title'>API Configuration</div>")
     api_key = None
     key_source = None
     # Option 1: Streamlit secrets
@@ -1169,7 +1208,7 @@ def render_sidebar() -> Any:
     model_name = get_groq_model()
     st.caption(f"Groq model: {model_name}")
 
-    st.markdown("### Retrieval Settings")
+    st.markdown("<div class='sidebar-section-title'>Retrieval Settings</div>")
     top_k = st.slider(
         "Number of chunks to retrieve",
         min_value=MIN_TOP_K,
@@ -1179,11 +1218,18 @@ def render_sidebar() -> Any:
     )
     st.session_state.top_k = top_k
 
-    st.markdown("### Document Status")
+    st.markdown("<div class='sidebar-section-title'>Document Status</div>")
     status = st.session_state.get("doc_status", "Waiting for document")
-    st.markdown(f"**Status:** {status}")
+    if status == "Document ready":
+        st.markdown("<span class='status-pill status-ready'>Document ready</span>")
+    elif status == "Processing failed":
+        st.markdown("<span class='status-pill status-error'>Processing failed</span>")
+    elif status.startswith("Extracting") or status.startswith("Splitting") or status.startswith("Generating") or status.startswith("Building"):
+        st.markdown("<span class='status-pill status-processing'>In progress</span>")
+    else:
+        st.markdown(f"**Status:** {status}")
 
-    st.markdown("### Actions")
+    st.markdown("<div class='sidebar-section-title'>Actions</div>")
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Remove document"):
@@ -1200,7 +1246,7 @@ def render_welcome() -> None:
     st.markdown(
         """
         <div class="welcome-card">
-            <h2>Welcome to PDF Intelligence</h2>
+            <h2>Welcome to DocuAI</h2>
             <p>Upload a PDF document from the sidebar, then ask questions. Your answers will be grounded in the document's content, with page citations.</p>
         </div>
         """,
