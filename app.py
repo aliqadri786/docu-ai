@@ -63,6 +63,14 @@ SUGGESTED_QUESTIONS = [
 # ---------------------------------------------------------------------------
 # Page configuration & styling
 # ---------------------------------------------------------------------------
+def _inject_css(css: str) -> None:
+    """Inject custom CSS reliably across Streamlit versions."""
+    if hasattr(st, "html"):
+        st.html(css)
+    else:
+        st.markdown(css, unsafe_allow_html=True)
+
+
 def configure_page() -> None:
     """Configure Streamlit page settings and inject custom CSS."""
     st.set_page_config(
@@ -72,7 +80,7 @@ def configure_page() -> None:
         initial_sidebar_state="expanded",
     )
 
-    st.html(
+    _inject_css(
         """
         <style>
         /* ---------- Base & typography ---------- */
@@ -1181,7 +1189,7 @@ def display_status_card() -> None:
             "<div class='metric-box'><div class='metric-label'>{}</div><div class='metric-value'>{}</div></div>".format(label, value)
             for label, value in metrics
         )
-        st.markdown(f"<div class='metric-row'>{metric_html}</div>")
+        st.markdown(f"<div class='metric-row'>{metric_html}</div>", unsafe_allow_html=True)
 
     st.caption(
         f"Document: {st.session_state.get('doc_name') or 'N/A'} | File hash: "
@@ -1342,7 +1350,7 @@ def render_welcome() -> None:
         "<div class='feature-item'><div class='f-title'>{}</div><div class='f-desc'>{}</div></div>".format(title, desc)
         for title, desc in features
     )
-    st.markdown(f"<div class='feature-grid'>{feature_html}</div>")
+    st.markdown(f"<div class='feature-grid'>{feature_html}</div>", unsafe_allow_html=True)
 
 
 def render_suggested_questions() -> None:
