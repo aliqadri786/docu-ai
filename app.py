@@ -568,12 +568,39 @@ def calculate_file_hash(file_bytes: bytes) -> str:
     return hashlib.sha256(file_bytes).hexdigest()
 
 
+def _normalize_extracted_text(text: str) -> str:
+    """Normalize whitespace from extracted PDF text while preserving paragraphs."""
+    text = text or ""
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _ocr_page_text(page: Any) -> tuple[str, bool]:
+    """
+    Try to OCR a single PDF page using PyMuPDF's Tesseract integration.
+
+    Returns (text, ocr_available). If Tesseract is not installed, returns
+    ("", False) rather than failing.
+    """
+    try:
+        textpage = page.get_textpage_ocr(language="eng", dpi=200, full=True)
+        text = page.get_text("text", textpage=textpage) or ""
+        return _normalize_extracted_text(text), True
+    except Exception as exc:
+        logger.info("OCR unavailable or failed for page: %s", exc)
+        return "", False
+
+
 def extract_pdf_text(file_bytes: bytes, filename: str) -> list[dict[str, Any]]:
     """
     Extract text from a PDF file page by page using PyMuPDF.
 
+    Pages with no embedded text are passed through OCR (if Tesseract is
+    available). Page numbers are preserved (1-based).
+
     Returns a list of dicts: {"page_number": int, "text": str}
-    Raises ValueError for invalid/corrupt/encrypted/empty PDFs.
+    Raises ValueError for invalid/corrupt/encrypted/empty/no-text PDFs.
     """
     if not file_bytes:
         raise ValueError("The uploaded file is empty.")
@@ -610,35 +637,55 @@ def extract_pdf_text(file_bytes: bytes, filename: str) -> list[dict[str, Any]]:
         for page_index in range(page_count):
             page = doc.load_page(page_index)
             # "text" extraction preserves readable order reasonably well for text PDFs
-            text = page.get_text("text") or ""
-            # Normalize whitespace but preserve paragraph breaks
-            text = re.sub(r"[ \t]+", " ", text)
-            text = re.sub(r"\n{3,}", "\n\n", text).strip()
-
+            text = _normalize_extracted_text(page.get_text("text") or "")
             page_number = page_index + 1  # 1-based
             pages.append({"page_number": page_number, "text": text})
             total_chars += len(text)
 
+        # If some pages have no embedded text, try OCR on them (best-effort).
+        ocr_used_pages = 0
+        ocr_unavailable = False
+        if total_chars == 0 or any(not p["text"] for p in pages):
+            # Limit OCR to a reasonable number of pages to avoid long processing.
+            ocr_attempted = 0
+            for page_info in pages:
+                if page_info["text"]:
+                    continue
+                if ocr_unavailable or ocr_attempted >= 30:
+                    break
+                page = doc.load_page(page_info["page_number"] - 1)
+                ocr_text, available = _ocr_page_text(page)
+                ocr_attempted += 1
+                if not available:
+                    ocr_unavailable = True
+                    continue
+                if ocr_text:
+                    page_info["text"] = ocr_text
+                    total_chars += len(ocr_text)
+                    ocr_used_pages += 1
+
         if total_chars == 0:
+            if ocr_unavailable:
+                raise ValueError(
+                    "No extractable text was found in this PDF. It appears to be a "
+                    "scanned or image-based document, which requires OCR. OCR is not "
+                    "available in this environment (Tesseract is not installed). "
+                    "Please upload a text-based PDF, or enable OCR by installing "
+                    "Tesseract (e.g. 'apt-get install tesseract-ocr' or add "
+                    "'tesseract-ocr' to packages.txt on Streamlit Community Cloud)."
+                )
             raise ValueError(
-                "No extractable text was found in this PDF. It may be a scanned document. "
-                "This version does not include OCR. Please upload a text-based PDF or an "
-                "OCR-processed version of this document."
+                "No extractable text was found in this PDF, even after OCR. "
+                "Please upload a text-based PDF or a clearer scan."
             )
 
-        # Warn-level info but not an error: some pages may be empty
         non_empty = sum(1 for p in pages if p["text"].strip())
-        if non_empty == 0:
-            raise ValueError(
-                "No extractable text was found in this PDF. It may be a scanned document. "
-                "This version does not include OCR."
-            )
-
         logger.info(
-            "Extracted PDF '%s': %d pages, %d with text, %d chars total.",
+            "Extracted PDF '%s': %d pages, %d with text (%d via OCR), %d chars total.",
             filename,
             page_count,
             non_empty,
+            ocr_used_pages,
             total_chars,
         )
         return pages
